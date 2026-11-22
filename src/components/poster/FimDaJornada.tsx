@@ -61,7 +61,11 @@ export function FimDaJornada() {
       data-medir="fim-jornada"
     >
       <div className="flex items-center gap-8 max-md:flex-col max-md:gap-[calc(12px*var(--inv,1))]">
-        <p className="text-[28px] font-semibold max-md:text-center max-md:text-[length:calc(12px*var(--inv,1))]">
+        {/* O navegador restaura o scroll antes da hidratação: a contagem pode divergir do HTML do servidor. */}
+        <p
+          className="text-[28px] font-semibold max-md:text-center max-md:text-[length:calc(12px*var(--inv,1))]"
+          suppressHydrationWarning
+        >
           Você leu {capitulosVisitados.size} de {CAPITULOS.length} capítulos
           {totalHotspots > 0 && (
             <>
