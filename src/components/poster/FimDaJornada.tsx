@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CAPITULOS } from "@/components/onboarding/capitulos.ts";
 import { useOnboarding } from "@/components/onboarding/OnboardingProvider.tsx";
 import conteudo from "./content.json";
@@ -26,6 +26,15 @@ function enderecoDaPagina() {
 export function FimDaJornada() {
   const { capitulosVisitados, totalHotspots, hotspotsVistos, irParaCapitulo } = useOnboarding();
   const [estado, setEstado] = useState<EstadoCompartilhar>("parado");
+  // Os números vêm da rolagem: só existem no cliente. A 1ª renderização mostra 0 para bater com
+  // o HTML do servidor (e com a hidratação tardia de um subtree que já vê o progresso medido).
+  const [hidratado, setHidratado] = useState(false);
+
+  useEffect(() => setHidratado(true), []);
+
+  const capitulosLidos = hidratado ? capitulosVisitados.size : 0;
+  const descobertas = hidratado ? hotspotsVistos.size : 0;
+  const totalDescobertas = hidratado ? totalHotspots : 0;
 
   async function aoCompartilhar() {
     const url = enderecoDaPagina();
@@ -62,11 +71,11 @@ export function FimDaJornada() {
     >
       <div className="flex items-center gap-8 max-md:flex-col max-md:gap-[calc(12px*var(--inv,1))]">
         <p className="text-[28px] font-semibold max-md:text-center max-md:text-[length:calc(12px*var(--inv,1))]">
-          Você leu {capitulosVisitados.size} de {CAPITULOS.length} capítulos
-          {totalHotspots > 0 && (
+          Você leu {capitulosLidos} de {CAPITULOS.length} capítulos
+          {totalDescobertas > 0 && (
             <>
               {" "}
-              e fez {hotspotsVistos.size} de {totalHotspots} descobertas
+              e fez {descobertas} de {totalDescobertas} descobertas
             </>
           )}
           .
