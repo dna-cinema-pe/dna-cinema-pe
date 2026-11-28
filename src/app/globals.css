@@ -227,6 +227,42 @@ body {
 }
 
 /*
+ * Fogos do Anos 2000, como os de verdade: sobem como um ponto (até 24%), estouram (34%), se
+ * espalham e se apagam caindo um pouco. Cada fogo começa num ponto diferente do ciclo.
+ */
+@keyframes fogo-estouro {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 180px, 0) scale(0.04);
+  }
+
+  4% {
+    opacity: 1;
+  }
+
+  24% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.06);
+  }
+
+  34% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  58% {
+    opacity: 0.9;
+    transform: translate3d(0, 6px, 0) scale(1.1);
+  }
+
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(1.18);
+  }
+}
+
+/*
  * O avião voa até o pino do Oscar e some ao pousar ali. O trajeto começa com o centro do avião em
  * x = 1320 no frame (o navegador ancora o início do offset-path na borda esquerda dele), então o
  * centro chega ao x do pino (410; ver RotaInternacional) em 75,3% do comprimento da rota.
@@ -468,6 +504,12 @@ body {
 
 .caranguejo:hover {
   animation-duration: 0.6s;
+}
+
+.fogo-artificio {
+  animation: fogo-estouro 3.4s cubic-bezier(0.3, 0.6, 0.4, 1) var(--atraso-fogo, 0s) infinite;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
 }
 
 .plane-flight {

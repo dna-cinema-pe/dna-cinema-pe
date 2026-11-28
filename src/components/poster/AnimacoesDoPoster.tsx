@@ -26,7 +26,7 @@ import {
  *   cortinas abrem uma vez, revelando a foto;
  * - o pôster cai ao receber o ponteiro, mouse ou toque (ou Enter/Espaço no foco), fica caído e,
  *   ao pousar, mostra "↺ Pendurar de novo", que o repõe;
- * - os loops (nuvens, cruz, pássaro, bandeirinhas, caranguejos) pausam quando saem da tela.
+ * - os loops (nuvens, cruz, pássaro, bandeirinhas, caranguejos, fogos) pausam quando saem da tela.
  * Não renderiza nada.
  */
 export function AnimacoesDoPoster() {
@@ -139,7 +139,7 @@ export function AnimacoesDoPoster() {
       marcador.style.pointerEvents = "none";
       marcador.className = loop.className
         .split(/\s+/)
-        .filter((classe) => !/^(cloud-float|red-cloud-loop|gold-cloud-loop|cross-sway|bird-flap|wind-sway|super8-holofote|caranguejo)/.test(classe))
+        .filter((classe) => !/^(cloud-float|red-cloud-loop|gold-cloud-loop|cross-sway|bird-flap|wind-sway|super8-holofote|caranguejo|fogo-artificio)/.test(classe))
         .filter((classe) => classe !== "block")
         .join(" ");
       loop.parentElement?.insertBefore(marcador, loop);

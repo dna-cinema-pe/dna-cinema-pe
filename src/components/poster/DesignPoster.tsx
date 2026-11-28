@@ -1844,35 +1844,35 @@ export function DesignPoster({
         </div>
       </div>
       <div
-        className="absolute inset-[37.6%_71.82%_61.25%_11.04%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:0s] absolute inset-[37.6%_71.82%_61.25%_11.04%] poster-nivel-retomada"
         data-node-id="221:109"
         data-name="Vector"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector58} />
       </div>
       <div
-        className="absolute inset-[38.19%_25.1%_61.58%_71.56%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-1.4s] absolute inset-[38.19%_25.1%_61.58%_71.56%] poster-nivel-retomada"
         data-node-id="221:113"
         data-name="Vector"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector59} />
       </div>
       <div
-        className="absolute inset-[37.54%_51.3%_61.76%_38.28%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-0.7s] absolute inset-[37.54%_51.3%_61.76%_38.28%] poster-nivel-retomada"
         data-node-id="221:110"
         data-name="Vector"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector60} />
       </div>
       <div
-        className="absolute inset-[38.9%_19.84%_60.55%_71.98%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-2.1s] absolute inset-[38.9%_19.84%_60.55%_71.98%] poster-nivel-retomada"
         data-node-id="221:111"
         data-name="Vector"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector61} />
       </div>
       <div
-        className="absolute inset-[39.15%_53.85%_60.33%_38.28%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-2.8s] absolute inset-[39.15%_53.85%_60.33%_38.28%] poster-nivel-retomada"
         data-node-id="221:112"
         data-name="Vector"
       >
