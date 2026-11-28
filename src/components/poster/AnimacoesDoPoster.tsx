@@ -6,14 +6,19 @@ import {
   atualizarArco,
   derrubarPoster,
   iniciarVoo,
+  obterAncora,
+  obterBotaoRepetirAncora,
   obterArco,
   obterAviao,
   obterBotaoReporPoster,
   obterCortinas,
   obterPoster,
+  pousarAncora,
   pousarPoster,
+  repetirQuedaAncora,
   reporPoster,
   SELETOR_LOOPS,
+  soltarAncora,
   VARREDURA_ANTES_DE_ABRIR_MS,
 } from "./animacoes.ts";
 
@@ -26,6 +31,8 @@ import {
  *   cortinas abrem uma vez, revelando a foto;
  * - o pôster cai ao receber o ponteiro, mouse ou toque (ou Enter/Espaço no foco), fica caído e,
  *   ao pousar, mostra "↺ Pendurar de novo", que o repõe;
+ * - a âncora da Consolidação cai uma vez, quando chega na tela; ao assentar, mostra
+ *   "↺ Soltar de novo", que repete a queda;
  * - os loops (nuvens, cruz, pássaro, bandeirinhas, caranguejos, fogos) pausam quando saem da tela.
  * Não renderiza nada.
  */
@@ -66,6 +73,46 @@ export function AnimacoesDoPoster() {
         cancelAnimationFrame(quadro);
         window.removeEventListener("scroll", agendar);
         window.removeEventListener("resize", agendar);
+      });
+    }
+
+    // Âncora: cai uma vez, quando 40% dela aparece na tela.
+    const quedas: Array<[HTMLElement[], () => void]> = [
+      [[obterAncora()].filter((el): el is HTMLElement => el !== null), soltarAncora],
+    ];
+    for (const [alvos, cair] of quedas) {
+      if (alvos.length === 0) continue;
+      const observador = new IntersectionObserver(
+        (entradas) => {
+          if (!entradas.some((entrada) => entrada.isIntersecting)) return;
+          cair();
+          observador.disconnect();
+        },
+        { threshold: 0.4 },
+      );
+      for (const alvo of alvos) observador.observe(alvo);
+      limpezas.push(() => observador.disconnect());
+    }
+
+    const ancora = obterAncora();
+    const botaoAncora = obterBotaoRepetirAncora();
+    if (ancora && botaoAncora) {
+      // O botão some durante a queda; quando a âncora assenta de novo, o foco volta para ele.
+      let devolverFoco = false;
+      const aoPousar = () => {
+        pousarAncora();
+        if (devolverFoco) botaoAncora.focus({ preventScroll: true });
+        devolverFoco = false;
+      };
+      const aoRepetir = () => {
+        devolverFoco = true;
+        repetirQuedaAncora();
+      };
+      ancora.addEventListener("animationend", aoPousar);
+      botaoAncora.addEventListener("click", aoRepetir);
+      limpezas.push(() => {
+        ancora.removeEventListener("animationend", aoPousar);
+        botaoAncora.removeEventListener("click", aoRepetir);
       });
     }
 

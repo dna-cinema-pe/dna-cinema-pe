@@ -263,6 +263,51 @@ body {
 }
 
 /*
+ * Âncora da Consolidação: afunda de cima, bate no fundo do mar (52%) e quica duas vezes, cada vez
+ * mais baixo, balançando a partir da argola.
+ */
+@keyframes ancora-queda {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -560px, 0) rotate(-10deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.5);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  52% {
+    transform: translate3d(0, 0, 0) rotate(6deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+
+  66% {
+    transform: translate3d(0, -70px, 0) rotate(-4deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+
+  78% {
+    transform: translate3d(0, 0, 0) rotate(3deg);
+    animation-timing-function: ease-out;
+  }
+
+  87% {
+    transform: translate3d(0, -22px, 0) rotate(-1.5deg);
+    animation-timing-function: ease-in;
+  }
+
+  94% {
+    transform: translate3d(0, 0, 0) rotate(0.5deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
  * O avião voa até o pino do Oscar e some ao pousar ali. O trajeto começa com o centro do avião em
  * x = 1320 no frame (o navegador ancora o início do offset-path na borda esquerda dele), então o
  * centro chega ao x do pino (410; ver RotaInternacional) em 75,3% do comprimento da rota.
@@ -493,7 +538,7 @@ body {
 
 /*
  * As animações abaixo ficam no contêiner de fora de cada desenho, que não tem transform próprio
- * (o deslocamento responsivo é por margin): assim balançam na vertical da tela, e não na
+ * (o deslocamento responsivo é por margin): assim caem e balançam na vertical da tela, e não na
  * direção do rotate do Figma, que fica num elemento de dentro.
  */
 .caranguejo {
@@ -510,6 +555,28 @@ body {
   animation: fogo-estouro 3.4s cubic-bezier(0.3, 0.6, 0.4, 1) var(--atraso-fogo, 0s) infinite;
   transform-origin: 50% 50%;
   will-change: transform, opacity;
+}
+
+/* A âncora fica escondida até AnimacoesDoPoster disparar a queda, quando chega na tela. */
+.ancora-queda {
+  opacity: 0;
+  transform-origin: 50% 0%;
+}
+
+.ancora-queda--caiu {
+  animation: ancora-queda 2.6s both;
+  opacity: 1;
+}
+
+/* "↺ Soltar de novo" só aparece depois que a âncora assenta no fundo (classe `--pousou`). */
+.ancora-queda__repetir {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ancora-queda--pousou + .ancora-queda__repetir {
+  opacity: 1;
+  visibility: visible;
 }
 
 .plane-flight {
@@ -618,6 +685,15 @@ html[data-animacoes="desligadas"] .super8-cortina {
 html[data-animacoes="desligadas"] .super8-titulo,
 html[data-animacoes="desligadas"] .super8-holofote {
   opacity: 0;
+}
+
+/* Sem animações a âncora já está no lugar; caranguejos e fogos ficam parados. */
+html[data-animacoes="desligadas"] .ancora-queda {
+  opacity: 1;
+}
+
+html[data-animacoes="desligadas"] .ancora-queda__repetir {
+  display: none;
 }
 
 /* Sem animações o voo já terminou: o avião pousou no Oscar e sumiu. */

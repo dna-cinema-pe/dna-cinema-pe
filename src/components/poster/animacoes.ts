@@ -13,6 +13,10 @@ const CLASSE_HOLOFOTE_APAGADO = "super8-holofote--apagado";
 /** Quanto tempo o holofote varre as cortinas fechadas antes de elas abrirem. */
 export const VARREDURA_ANTES_DE_ABRIR_MS = 3000;
 const CLASSE_ARCO = "arco-frevo";
+const CLASSE_ANCORA = "ancora-queda";
+const CLASSE_ANCORA_CAIU = "ancora-queda--caiu";
+const CLASSE_ANCORA_POUSOU = "ancora-queda--pousou";
+const CLASSE_BOTAO_ANCORA = "ancora-queda__repetir";
 const CLASSE_AVIAO = "plane-flight";
 const CLASSE_AVIAO_ATIVO = "plane-flight--active";
 
@@ -76,6 +80,34 @@ export function abrirCortinas() {
   document.querySelector(`.${CLASSE_TITULO_SUPER8}`)?.classList.add(CLASSE_TITULO_SUPER8_OCULTO);
   document.querySelector(`.${CLASSE_HOLOFOTE}`)?.classList.add(CLASSE_HOLOFOTE_APAGADO);
   obterCortinas()?.classList.add(CLASSE_CORTINAS_ABERTAS);
+}
+
+export function obterAncora(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.${CLASSE_ANCORA}`);
+}
+
+/** Âncora da Consolidação: afunda, bate no fundo do mar e quica. */
+export function soltarAncora() {
+  obterAncora()?.classList.add(CLASSE_ANCORA_CAIU);
+}
+
+export function obterBotaoRepetirAncora(): HTMLButtonElement | null {
+  return document.querySelector<HTMLButtonElement>(`.${CLASSE_BOTAO_ANCORA}`);
+}
+
+/** Fim da queda: revela "↺ Soltar de novo". Chamado no `animationend` da âncora. */
+export function pousarAncora() {
+  const ancora = obterAncora();
+  if (ancora?.classList.contains(CLASSE_ANCORA_CAIU)) ancora.classList.add(CLASSE_ANCORA_POUSOU);
+}
+
+/** Repete a queda do início: tira as classes, força o reflow e solta de novo. */
+export function repetirQuedaAncora() {
+  const ancora = obterAncora();
+  if (!ancora) return;
+  ancora.classList.remove(CLASSE_ANCORA_CAIU, CLASSE_ANCORA_POUSOU);
+  void ancora.offsetWidth;
+  ancora.classList.add(CLASSE_ANCORA_CAIU);
 }
 
 export function iniciarVoo() {

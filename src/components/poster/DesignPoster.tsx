@@ -1879,7 +1879,7 @@ export function DesignPoster({
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector62} />
       </div>
       <div
-        className="absolute flex inset-[40.78%_47.54%_58.68%_45.68%] items-center justify-center poster-nivel-anos2000"
+        className="ancora-queda absolute flex inset-[40.78%_47.54%_58.68%_45.68%] items-center justify-center poster-nivel-anos2000"
         data-node-id="221:124"
         style={{ containerType: "size" }}
       >
@@ -1895,6 +1895,17 @@ export function DesignPoster({
           </div>
         </div>
       </div>
+      {/*
+        Repete a queda da âncora. Aparece só depois que ela assenta no fundo (`--pousou`), à direita
+        dela (abaixo fica o título da Consolidação), na mesma altura e no mesmo nível responsivo.
+      */}
+      <button
+        type="button"
+        aria-label="Repetir a queda da âncora"
+        className="ancora-queda__repetir hotspot absolute z-20 left-[1032px] top-[calc(40.78%+42px)] rounded-full border-2 border-ouro bg-fundo/90 px-5 py-2 font-corpo text-[24px] font-semibold text-ouro whitespace-nowrap hover:bg-ouro hover:text-fundo poster-nivel-anos2000 max-md:px-[calc(10px*var(--inv,1))] max-md:py-[calc(5px*var(--inv,1))] max-md:text-[length:calc(11px*var(--inv,1))]"
+      >
+        <span aria-hidden="true">↺ </span>Soltar de novo
+      </button>
       <div
         className="absolute flex inset-[34.16%_13.92%_64.78%_79.81%] items-center justify-center poster-nivel-super8 max-md:[--extra:calc(40px*var(--inv,1))]"
         data-node-id="220:12"
