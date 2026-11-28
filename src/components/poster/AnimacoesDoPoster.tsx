@@ -39,7 +39,8 @@ import {
  * - a âncora da Consolidação e as moedas do Financiamento caem uma vez, quando chegam na tela; ao
  *   assentar, a âncora mostra "↺ Soltar de novo" e, com as cinco moedas pousadas, aparece
  *   "↺ Derrubar de novo"; os dois repetem a queda;
- * - os loops (nuvens, cruz, pássaro, bandeirinhas, caranguejos, fogos) pausam quando saem da tela.
+ * - os loops (nuvens, cruz, pássaro, bandeirinhas, caranguejos, fogos, estrelas da Consolidação)
+ *   pausam quando saem da tela.
  * Não renderiza nada.
  */
 export function AnimacoesDoPoster() {
@@ -221,7 +222,7 @@ export function AnimacoesDoPoster() {
       marcador.style.pointerEvents = "none";
       marcador.className = loop.className
         .split(/\s+/)
-        .filter((classe) => !/^(cloud-float|red-cloud-loop|gold-cloud-loop|cross-sway|bird-flap|wind-sway|super8-holofote|caranguejo|fogo-artificio)/.test(classe))
+        .filter((classe) => !/^(cloud-float|red-cloud-loop|gold-cloud-loop|cross-sway|bird-flap|wind-sway|super8-holofote|caranguejo|fogo-artificio|estrela-brilho)/.test(classe))
         .filter((classe) => classe !== "block")
         .join(" ");
       loop.parentElement?.insertBefore(marcador, loop);

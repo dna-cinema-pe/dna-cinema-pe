@@ -2250,21 +2250,21 @@ export function DesignPoster({
         </div>
       </div>
       <div
-        className="absolute inset-[40.42%_14.91%_59.4%_83.23%] poster-nivel-anos2000"
+        className="estrela-brilho [--atraso-estrela:0s] absolute inset-[40.42%_14.91%_59.4%_83.23%] poster-nivel-anos2000"
         data-node-id="304:668"
         data-name="Camada_1"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
       </div>
       <div
-        className="absolute h-[82.15px] left-[222px] top-[calc(41%+172.08px)] w-[68.66px] poster-nivel-anos2000"
+        className="estrela-brilho [--atraso-estrela:-0.8s] absolute h-[82.15px] left-[222px] top-[calc(41%+172.08px)] w-[68.66px] poster-nivel-anos2000"
         data-node-id="304:670"
         data-name="Camada_1"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
       </div>
       <div
-        className="pointer-events-none absolute h-[55.61px] left-[calc(80%+98px)] top-[calc(43%+218.84px)] w-[45.22px] poster-nivel-consolidacao"
+        className="estrela-brilho estrela-brilho--ferrugem [--atraso-estrela:-1.5s] pointer-events-none absolute h-[55.61px] left-[calc(80%+98px)] top-[calc(43%+218.84px)] w-[45.22px] poster-nivel-consolidacao"
         data-node-id="304:672"
         data-name="Camada_1"
       >
