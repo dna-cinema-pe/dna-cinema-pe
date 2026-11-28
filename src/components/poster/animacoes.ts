@@ -17,6 +17,10 @@ const CLASSE_ANCORA = "ancora-queda";
 const CLASSE_ANCORA_CAIU = "ancora-queda--caiu";
 const CLASSE_ANCORA_POUSOU = "ancora-queda--pousou";
 const CLASSE_BOTAO_ANCORA = "ancora-queda__repetir";
+const CLASSE_MOEDA = "moeda-queda";
+const CLASSE_MOEDA_CAIU = "moeda-queda--caiu";
+const CLASSE_BOTAO_MOEDAS = "moedas-repetir";
+const CLASSE_BOTAO_MOEDAS_VISIVEL = "moedas-repetir--visivel";
 const CLASSE_AVIAO = "plane-flight";
 const CLASSE_AVIAO_ATIVO = "plane-flight--active";
 
@@ -108,6 +112,32 @@ export function repetirQuedaAncora() {
   ancora.classList.remove(CLASSE_ANCORA_CAIU, CLASSE_ANCORA_POUSOU);
   void ancora.offsetWidth;
   ancora.classList.add(CLASSE_ANCORA_CAIU);
+}
+
+export function obterMoedas(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(`.${CLASSE_MOEDA}`)];
+}
+
+/** Moedas do Financiamento: caem juntas, uma depois da outra (atraso de cada uma no CSS). */
+export function derrubarMoedas() {
+  for (const moeda of obterMoedas()) moeda.classList.add(CLASSE_MOEDA_CAIU);
+}
+
+export function obterBotaoRepetirMoedas(): HTMLButtonElement | null {
+  return document.querySelector<HTMLButtonElement>(`.${CLASSE_BOTAO_MOEDAS}`);
+}
+
+/** Mostra ou esconde "↺ Derrubar de novo" (só aparece com as cinco moedas pousadas). */
+export function mostrarBotaoMoedas(visivel: boolean) {
+  obterBotaoRepetirMoedas()?.classList.toggle(CLASSE_BOTAO_MOEDAS_VISIVEL, visivel);
+}
+
+/** Repete a queda do início: tira a classe de todas, força o reflow e derruba de novo. */
+export function repetirQuedaMoedas() {
+  const moedas = obterMoedas();
+  for (const moeda of moedas) moeda.classList.remove(CLASSE_MOEDA_CAIU);
+  void moedas[0]?.offsetWidth;
+  derrubarMoedas();
 }
 
 export function iniciarVoo() {

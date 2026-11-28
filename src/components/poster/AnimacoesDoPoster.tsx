@@ -4,18 +4,23 @@ import { useEffect } from "react";
 import {
   abrirCortinas,
   atualizarArco,
+  derrubarMoedas,
   derrubarPoster,
   iniciarVoo,
   obterAncora,
   obterBotaoRepetirAncora,
+  obterBotaoRepetirMoedas,
   obterArco,
   obterAviao,
   obterBotaoReporPoster,
   obterCortinas,
+  obterMoedas,
   obterPoster,
   pousarAncora,
   pousarPoster,
+  mostrarBotaoMoedas,
   repetirQuedaAncora,
+  repetirQuedaMoedas,
   reporPoster,
   SELETOR_LOOPS,
   soltarAncora,
@@ -31,8 +36,9 @@ import {
  *   cortinas abrem uma vez, revelando a foto;
  * - o pôster cai ao receber o ponteiro, mouse ou toque (ou Enter/Espaço no foco), fica caído e,
  *   ao pousar, mostra "↺ Pendurar de novo", que o repõe;
- * - a âncora da Consolidação cai uma vez, quando chega na tela; ao assentar, mostra
- *   "↺ Soltar de novo", que repete a queda;
+ * - a âncora da Consolidação e as moedas do Financiamento caem uma vez, quando chegam na tela; ao
+ *   assentar, a âncora mostra "↺ Soltar de novo" e, com as cinco moedas pousadas, aparece
+ *   "↺ Derrubar de novo"; os dois repetem a queda;
  * - os loops (nuvens, cruz, pássaro, bandeirinhas, caranguejos, fogos) pausam quando saem da tela.
  * Não renderiza nada.
  */
@@ -76,9 +82,10 @@ export function AnimacoesDoPoster() {
       });
     }
 
-    // Âncora: cai uma vez, quando 40% dela aparece na tela.
+    // Âncora e moedas: caem uma vez, quando 40% de uma delas aparece na tela.
     const quedas: Array<[HTMLElement[], () => void]> = [
       [[obterAncora()].filter((el): el is HTMLElement => el !== null), soltarAncora],
+      [obterMoedas(), derrubarMoedas],
     ];
     for (const [alvos, cair] of quedas) {
       if (alvos.length === 0) continue;
@@ -113,6 +120,34 @@ export function AnimacoesDoPoster() {
       limpezas.push(() => {
         ancora.removeEventListener("animationend", aoPousar);
         botaoAncora.removeEventListener("click", aoRepetir);
+      });
+    }
+
+    const moedas = obterMoedas();
+    const botaoMoedas = obterBotaoRepetirMoedas();
+    if (moedas.length > 0 && botaoMoedas) {
+      // Cada moeda tem um atraso diferente: o botão só aparece quando a última pousa. Ele some
+      // durante a nova queda e, ao voltar, recebe o foco de novo se foi usado.
+      let pousadas = 0;
+      let devolverFoco = false;
+      const aoPousar = () => {
+        pousadas += 1;
+        if (pousadas < moedas.length) return;
+        mostrarBotaoMoedas(true);
+        if (devolverFoco) botaoMoedas.focus({ preventScroll: true });
+        devolverFoco = false;
+      };
+      const aoRepetir = () => {
+        pousadas = 0;
+        devolverFoco = true;
+        mostrarBotaoMoedas(false);
+        repetirQuedaMoedas();
+      };
+      for (const moeda of moedas) moeda.addEventListener("animationend", aoPousar);
+      botaoMoedas.addEventListener("click", aoRepetir);
+      limpezas.push(() => {
+        for (const moeda of moedas) moeda.removeEventListener("animationend", aoPousar);
+        botaoMoedas.removeEventListener("click", aoRepetir);
       });
     }
 

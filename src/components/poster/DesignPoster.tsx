@@ -1383,6 +1383,18 @@ export function DesignPoster({
       >
         FINANCIAMENTO
       </p>
+      {/*
+        Repete a queda das moedas. Aparece só depois que as cinco pousam (AnimacoesDoPoster), logo
+        abaixo do título, centralizado com ele: entre as moedas não há espaço livre. Tem o mesmo nível
+        e o mesmo deslocamento do título no celular, para descer junto com ele.
+      */}
+      <button
+        type="button"
+        aria-label="Repetir a queda das moedas"
+        className="moedas-repetir hotspot absolute z-20 -translate-x-1/2 left-[calc(20%+586.5px)] top-[calc(50%+369px)] rounded-full border-2 border-ouro bg-fundo/90 px-5 py-2 font-corpo text-[24px] font-semibold text-ouro whitespace-nowrap hover:bg-ouro hover:text-fundo poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)] max-md:top-[calc(50%+369px+6px*var(--inv,1))] max-md:px-[calc(10px*var(--inv,1))] max-md:py-[calc(5px*var(--inv,1))] max-md:text-[length:calc(11px*var(--inv,1))]"
+      >
+        <span aria-hidden="true">↺ </span>Derrubar de novo
+      </button>
       <div
         id="titulo-recorte-demografico"
         className="-translate-x-1/2 [word-break:break-word] absolute font-titulo leading-[0] left-[982px] not-italic text-[120px] text-center text-white top-[calc(71%+74.48px)] whitespace-nowrap poster-nivel-podio"
@@ -2197,7 +2209,7 @@ export function DesignPoster({
         </div>
       </div>
       <div
-        className="absolute flex h-[167.534px] items-center justify-center left-[162px] top-[calc(50%+75px)] w-[229.888px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0s] absolute flex h-[167.534px] items-center justify-center left-[162px] top-[calc(50%+75px)] w-[229.888px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:580"
       >
         <div className="flex-none rotate-[-12.02deg]">
@@ -2207,28 +2219,28 @@ export function DesignPoster({
         </div>
       </div>
       <div
-        className="absolute h-[178px] left-[calc(80%+44px)] top-[calc(50%+51px)] w-[176px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.48s] absolute h-[178px] left-[calc(80%+44px)] top-[calc(50%+51px)] w-[176px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:607"
         data-name="Camada_1"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada22} />
       </div>
       <div
-        className="absolute h-[151px] left-[calc(60%+195px)] top-[calc(49%+185.12px)] w-[167px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.36s] absolute h-[151px] left-[calc(60%+195px)] top-[calc(49%+185.12px)] w-[167px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:629"
         data-name="Camada_1"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada23} />
       </div>
       <div
-        className="absolute h-[144px] left-[calc(20%-3px)] top-[calc(49%+161.12px)] w-[175px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.12s] absolute h-[144px] left-[calc(20%-3px)] top-[calc(49%+161.12px)] w-[175px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:642"
         data-name="Camada_1"
       >
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada24} />
       </div>
       <div
-        className="absolute flex h-[251.104px] items-center justify-center left-[calc(40%+12.5px)] top-[calc(49%+143.07px)] w-[358.998px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.24s] absolute flex h-[251.104px] items-center justify-center left-[calc(40%+12.5px)] top-[calc(49%+143.07px)] w-[358.998px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:656"
       >
         <div className="flex-none rotate-[8.74deg]">
