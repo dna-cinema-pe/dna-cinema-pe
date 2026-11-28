@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { CAPITULOS } from "@/components/onboarding/capitulos.ts";
 import { useOnboarding } from "@/components/onboarding/OnboardingProvider.tsx";
 import conteudo from "./content.json";
@@ -18,6 +18,18 @@ function enderecoDaPagina() {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
+function assinarHidratacao() {
+  return () => {};
+}
+
+function hidratadoNoCliente() {
+  return true;
+}
+
+function hidratadoNoServidor() {
+  return false;
+}
+
 /**
  * Fim da Conclusão (US-2.10): resumo da jornada (capítulos lidos e descobertas, os mesmos números
  * da US-1.5), "Voltar ao início" e "Compartilhar". Compartilhar usa a Web Share API; sem ela, ou
@@ -28,9 +40,11 @@ export function FimDaJornada() {
   const [estado, setEstado] = useState<EstadoCompartilhar>("parado");
   // Os números vêm da rolagem: só existem no cliente. A 1ª renderização mostra 0 para bater com
   // o HTML do servidor (e com a hidratação tardia de um subtree que já vê o progresso medido).
-  const [hidratado, setHidratado] = useState(false);
-
-  useEffect(() => setHidratado(true), []);
+  const hidratado = useSyncExternalStore(
+    assinarHidratacao,
+    hidratadoNoCliente,
+    hidratadoNoServidor,
+  );
 
   const capitulosLidos = hidratado ? capitulosVisitados.size : 0;
   const descobertas = hidratado ? hotspotsVistos.size : 0;
