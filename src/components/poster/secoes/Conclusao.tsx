@@ -5,18 +5,18 @@ import { Paragrafos, type LayoutParagrafo } from "./Paragrafos.tsx";
 const { titulo, paragrafos } = conteudo.conclusao;
 
 /**
- * Os parágrafos ficam numa coluna em fluxo em todas as larguras (US-4.1). Do tablet para cima,
- * na posição e largura do Figma, com 95 px entre eles, o mesmo espaço dos outros textos do pôster
- * (no Figma eram ~220). Abaixo de 768 px: texto com 14 px reais, centralizado, numa coluna com a
- * largura dos outros textos (1400 px do frame). A coluna começa na posição do Figma ou, se for mais
+ * Os parágrafos ficam numa coluna em fluxo em todas as larguras (US-4.1), com o texto centralizado
+ * como o título. Do tablet para cima, com a largura do Figma (477 px), centralizada no frame e com
+ * 95 px entre eles, o mesmo espaço dos outros textos do pôster (no Figma eram ~220). Abaixo de
+ * 768 px: texto com 14 px reais, numa coluna com a largura dos outros textos (1400 px do frame). A coluna começa na posição do Figma ou, se for mais
  * baixo, 24 px reais depois do título (82% + 151,16 px de topo, 233,75 px de altura). O
  * PosterViewport mede a coluna (`data-medir="conclusao-texto"`) para descer o fim da jornada, os
  * Créditos e o resto (`--espaco-conclusao`).
  */
 const TEXTO_CELULAR =
-  "md:static md:w-full max-md:static max-md:w-full max-md:font-normal max-md:text-center max-md:text-[length:calc(14px*var(--inv,1))]";
+  "text-center md:static md:w-full max-md:static max-md:w-full max-md:font-normal max-md:text-[length:calc(14px*var(--inv,1))]";
 const COLUNA =
-  "absolute flex flex-col gap-[95px] left-[calc(20%+348px)] w-[477px] top-[calc(83%+221.04px)] max-md:gap-[calc(24px*var(--inv,1))] max-md:left-[260px] max-md:w-[1400px] max-md:top-[max(calc(83%+221.04px),calc(82%+384.91px+24px*var(--inv,1)))] poster-nivel-recorte";
+  "absolute flex flex-col gap-[95px] left-[calc(50%-238.5px)] w-[477px] top-[calc(83%+221.04px)] max-md:gap-[calc(24px*var(--inv,1))] max-md:left-[260px] max-md:w-[1400px] max-md:top-[max(calc(83%+221.04px),calc(82%+384.91px+24px*var(--inv,1)))] poster-nivel-recorte";
 
 /** Posição de cada parágrafo no frame do Figma: uma coluna, um parágrafo por linha. */
 const LAYOUT: readonly LayoutParagrafo[] = [

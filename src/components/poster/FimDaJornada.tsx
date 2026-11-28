@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { CAPITULOS } from "@/components/onboarding/capitulos.ts";
 import { useOnboarding } from "@/components/onboarding/OnboardingProvider.tsx";
 import conteudo from "./content.json";
@@ -18,6 +18,18 @@ function enderecoDaPagina() {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
+function assinarHidratacao() {
+  return () => {};
+}
+
+function hidratadoNoCliente() {
+  return true;
+}
+
+function hidratadoNoServidor() {
+  return false;
+}
+
 /**
  * Fim da Conclusão (US-2.10): resumo da jornada (capítulos lidos e descobertas, os mesmos números
  * da US-1.5), "Voltar ao início" e "Compartilhar". Compartilhar usa a Web Share API; sem ela, ou
@@ -26,6 +38,17 @@ function enderecoDaPagina() {
 export function FimDaJornada() {
   const { capitulosVisitados, totalHotspots, hotspotsVistos, irParaCapitulo } = useOnboarding();
   const [estado, setEstado] = useState<EstadoCompartilhar>("parado");
+  // Os números vêm da rolagem: só existem no cliente. A 1ª renderização mostra 0 para bater com
+  // o HTML do servidor (e com a hidratação tardia de um subtree que já vê o progresso medido).
+  const hidratado = useSyncExternalStore(
+    assinarHidratacao,
+    hidratadoNoCliente,
+    hidratadoNoServidor,
+  );
+
+  const capitulosLidos = hidratado ? capitulosVisitados.size : 0;
+  const descobertas = hidratado ? hotspotsVistos.size : 0;
+  const totalDescobertas = hidratado ? totalHotspots : 0;
 
   async function aoCompartilhar() {
     const url = enderecoDaPagina();
@@ -61,16 +84,12 @@ export function FimDaJornada() {
       data-medir="fim-jornada"
     >
       <div className="flex items-center gap-8 max-md:flex-col max-md:gap-[calc(12px*var(--inv,1))]">
-        {/* O navegador restaura o scroll antes da hidratação: a contagem pode divergir do HTML do servidor. */}
-        <p
-          className="text-[28px] font-semibold max-md:text-center max-md:text-[length:calc(12px*var(--inv,1))]"
-          suppressHydrationWarning
-        >
-          Você leu {capitulosVisitados.size} de {CAPITULOS.length} capítulos
-          {totalHotspots > 0 && (
+        <p className="text-[28px] font-semibold max-md:text-center max-md:text-[length:calc(12px*var(--inv,1))]">
+          Você leu {capitulosLidos} de {CAPITULOS.length} capítulos
+          {totalDescobertas > 0 && (
             <>
               {" "}
-              e fez {hotspotsVistos.size} de {totalHotspots} descobertas
+              e fez {descobertas} de {totalDescobertas} descobertas
             </>
           )}
           .

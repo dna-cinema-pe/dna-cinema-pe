@@ -20,6 +20,8 @@ import { Podio } from "./secoes/Podio.tsx";
 import { ReconhecimentoInternacional } from "./secoes/ReconhecimentoInternacional.tsx";
 import { RecorteDemografico } from "./RecorteDemografico.tsx";
 import { PostalPendurado } from "./PostalPendurado.tsx";
+import { Investimentos } from "./Investimentos.tsx";
+import type { Investimentos as DadosInvestimentos } from "@/server/investimentos.ts";
 
 /**
  * Espaço extra depois do subtítulo da Abertura, abaixo de 1280 px (US-4.1). O subtítulo cresce
@@ -95,16 +97,16 @@ const CARTAO_TEXTO_CELULAR =
 const CARTAO_FOTO_CELULAR = "hidden max-md:block relative mx-auto mb-[40px] h-[399px] w-[460px]";
 
 /**
- * Parágrafos do Financiamento abaixo de 768 px (US-4.1): continuam na coluna da esquerda, mais
- * largos (até x = 1080, antes dos gráficos) e com 11 px reais. Começam a pelo menos 44 px reais
- * da borda da tela, para não ficar embaixo da trilha da linha do tempo (fixa à esquerda, ~12 a
- * 36 px; ver TrilhaDaLinhaDoTempo). Cada um desce
- * `--fin-desloc-N` (calculado no PosterViewport) para não encostar no anterior, e o gráfico ao
- * lado de cada parágrafo desce o mesmo valor (`data-fin` marca os parágrafos). O primeiro já desce
- * 40 px reais, para afastar a seção do varal acima; moedas, título e âncora descem junto com ele.
+ * Parágrafos do Financiamento abaixo de 768 px (US-4.1): coluna centralizada e texto centralizado,
+ * com a largura que preserva as quebras do cordel (1080 px menos a margem) e 11 px reais. A margem
+ * é de pelo menos 44 px reais da borda, para não ficar embaixo da trilha da linha do tempo (fixa à
+ * esquerda, ~12 a 36 px; ver TrilhaDaLinhaDoTempo); centralizada, a coluna fica ainda mais longe.
+ * Cada um desce `--fin-desloc-N` (calculado no PosterViewport) para não encostar no anterior
+ * (`data-fin` marca os parágrafos), e o gráfico de investimentos entra abaixo do último. O primeiro
+ * já desce 40 px reais, para afastar a seção do varal acima; moedas, título e âncora descem junto.
  */
 const FINANCIAMENTO_TEXTO =
-  "max-md:left-[max(110px,calc(44px*var(--inv,1)))] max-md:w-[calc(1080px-max(110px,calc(44px*var(--inv,1))))] max-md:font-normal max-md:text-[length:calc(11px*var(--inv,1))]";
+  "max-md:left-[calc(420px+max(110px,calc(44px*var(--inv,1)))/2)] max-md:w-[calc(1080px-max(110px,calc(44px*var(--inv,1))))] max-md:text-center max-md:font-normal max-md:text-[length:calc(11px*var(--inv,1))]";
 
 /**
  * Recorte de Gênero e Raça abaixo de 768 px (US-4.1): a versão do Figma (parágrafos em coluna à
@@ -269,6 +271,8 @@ interface DesignPosterProps {
   premios?: PremiosInternacionais | null;
   /** Vem de `obterPodioPremios()`. Sem dado, os degraus mostram placeholders. */
   podio?: PodioPremios | null;
+  /** Vem de `obterInvestimentos()`. Sem dado, a seção de financiamento avisa que não carregou. */
+  investimentos?: DadosInvestimentos | null;
 }
 
 /** Usadas só nos gráficos de gênero e raça do celular (RECORTE_CELULAR); no desktop, RecorteDemografico. */
@@ -281,6 +285,7 @@ export function DesignPoster({
   raca = null,
   premios = null,
   podio = null,
+  investimentos = null,
 }: DesignPosterProps) {
   const maior = genero ? Math.max(genero.mulheres, genero.homens, 1) : 0;
   const larguraMulheres = genero ? Math.round((BARRA_MAX * genero.mulheres) / maior) : 253;
@@ -1641,60 +1646,20 @@ export function DesignPoster({
         Em Pernambuco, há caminhos para incentivar a criação. O Funcultura é um mecanismo de fomento
         à produção, com editais que destinam recursos para a cultura da nação.
       </p>
-      <p
-        className="[word-break:break-word] absolute font-corpo font-semibold leading-[normal] left-[calc(60%+185px)] not-italic text-[24px] text-white top-[calc(51%+220.88px)] whitespace-nowrap poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+      {/*
+        Gráfico de investimentos. Abaixo de 768 px (US-4.1) sai da coluna do Figma e entra abaixo do
+        último parágrafo, com a largura da tela (`--fin-grafico-topo`, medido pelo PosterViewport), e
+        o conteúdo é desenhado em tamanho real (zoom pelo `--inv`) em vez de encolher com o pôster.
+      */}
+      <div
+        className="absolute left-[calc(60%-10px)] top-[calc(51%+186px)] w-[513px] poster-nivel-consolidacao max-md:left-[max(110px,calc(44px*var(--inv,1)))] max-md:top-[var(--fin-grafico-topo)] max-md:w-[calc(1920px-2*max(110px,calc(44px*var(--inv,1))))]"
         data-node-id="163:212"
+        data-medir="financiamento-grafico"
       >
-        GRAFICOS
-      </p>
-      <div
-        className="absolute bg-[#d9d9d9] h-[45px] left-[calc(40%+352px)] top-[calc(52%+135.76px)] w-[94px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
-        data-node-id="163:213"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[132px] left-[calc(60%+174px)] top-[calc(52%+48.76px)] w-[77px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
-        data-node-id="163:214"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[215px] left-[calc(80%+18px)] top-[calc(51%+220.88px)] w-[79px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
-        data-node-id="163:215"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[205px] left-[calc(40%+352px)] top-[calc(53%+39.64px)] w-[513px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-2)]"
-        data-node-id="163:216"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[30px] left-[calc(40%+353px)] top-[calc(55%+13.4px)] w-[512px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-3)]"
-        data-node-id="163:217"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[25px] left-[calc(40%+353px)] top-[calc(54%+209.52px)] w-[326px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-3)]"
-        data-node-id="163:218"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[41px] left-[calc(40%+356px)] top-[calc(54%+137.52px)] w-[253px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-3)]"
-        data-node-id="163:219"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[45px] left-[calc(40%+369px)] top-[calc(57%+134.16px)] w-[94px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-5)]"
-        data-node-id="163:220"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[132px] left-[calc(60%+203px)] top-[calc(57%+47.16px)] w-[77px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-5)]"
-        data-node-id="163:221"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[215px] left-[calc(80%+35px)] top-[calc(56%+220.28px)] w-[79px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-5)]"
-        data-node-id="163:222"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[205px] left-[calc(40%+369px)] top-[calc(58%+37.04px)] w-[513px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-6)]"
-        data-node-id="163:223"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[205px] left-[calc(40%+352px)] top-[calc(55%+165.4px)] w-[513px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-4)]"
-        data-node-id="163:228"
-      />
+        <div className="max-md:w-[calc((1920px-2*max(110px,calc(44px*var(--inv,1))))/(var(--inv,1)*0.8))] max-md:[zoom:calc(var(--inv,1)*0.8)]">
+          <Investimentos dados={investimentos} />
+        </div>
+      </div>
       {/*
         Coluna narrativa do recorte demográfico: o primeiro parágrafo usa o mesmo topo do quadro de
         gráficos (`top-[calc(73%+150px)]` em RecorteDemografico) para as duas colunas começarem juntas.
