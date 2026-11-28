@@ -44,14 +44,23 @@ const SELETOR_CONSOLIDACAO = '[data-medir="consolidacao-texto"]';
 const TOPO_DO_VARAL_CONSOLIDACAO = 11007;
 
 /**
- * Financiamento (DesignPoster): os 7 parágrafos (`data-fin`) e, para cada um, o fim (no Figma) do
- * gráfico ao lado dele, que desce junto. Abaixo de 768 px os parágrafos ficam mais altos; cada um
- * desce o necessário para começar a 24 px reais do anterior (`--fin-desloc-N`, nunca menor que o
- * do parágrafo anterior, para os gráficos não se sobreporem; o primeiro desce
- * FINANCIAMENTO_AFASTAMENTO), e a rota do Reconhecimento Internacional desce o necessário para
- * começar a FINANCIAMENTO_RESPIRO px reais do texto e dos gráficos (`--espaco-financiamento`).
+ * Financiamento (DesignPoster): os 7 parágrafos (`data-fin`), em cordel. Abaixo de 768 px eles ficam
+ * em coluna (FINANCIAMENTO_TEXTO); cada um desce o necessário para começar a 24 px reais do anterior
+ * (`--fin-desloc-N`; o primeiro desce FINANCIAMENTO_AFASTAMENTO). O gráfico de investimentos
+ * (`data-medir="financiamento-grafico"`) entra logo abaixo do último parágrafo
+ * (`--fin-grafico-topo`), e a rota do Reconhecimento Internacional desce o necessário para começar
+ * a FINANCIAMENTO_RESPIRO px reais do fim dele (`--espaco-financiamento`).
+ *
+ * Os gráficos do Figma ao lado de cada parágrafo eram blocos cinza, trocados pelo gráfico único:
+ * nenhum parágrafo tem mais um gráfico próprio que desça junto.
  */
-const FIM_DOS_GRAFICOS_FINANCIAMENTO = [13551, 13872, 14185, 14512, 14835, 15155, 0];
+const FIM_DOS_GRAFICOS_FINANCIAMENTO = [0, 0, 0, 0, 0, 0, 0];
+
+/** Gráfico de investimentos do Financiamento (Investimentos.tsx, no DesignPoster). */
+const SELETOR_GRAFICO_FINANCIAMENTO = '[data-medir="financiamento-grafico"]';
+
+/** No celular, distância entre o último parágrafo do Financiamento e o gráfico (px reais). */
+const FINANCIAMENTO_GRAFICO_AFASTAMENTO = 32;
 
 /** Topo do pino mais alto da rota do Reconhecimento Internacional (Cannes, RotaInternacional.tsx). */
 const TOPO_DA_ROTA = 15293;
@@ -120,13 +129,13 @@ function deslocamentosEmColuna(
   { inicio = 0, respiro = 24, podeSubir = false } = {},
 ) {
   const desloc = fimDosGraficos.map(() => 0);
-  if (!window.matchMedia("(width < 48rem)").matches) return { desloc, espaco: 0 };
+  if (!window.matchMedia("(width < 48rem)").matches) return { desloc, espaco: 0, fimTexto: 0 };
   let fimAnterior = -Infinity;
   let deslocAnterior = inicio * inv;
   let fim = 0;
   for (let i = 0; i < desloc.length; i++) {
     const p = container.querySelector<HTMLElement>(`[${atributo}="${i + 1}"]`);
-    if (!p) return { desloc: desloc.map(() => 0), espaco: 0 };
+    if (!p) return { desloc: desloc.map(() => 0), espaco: 0, fimTexto: 0 };
     const topo = parseFloat(getComputedStyle(p).top);
     const novo = Math.max(deslocAnterior, fimAnterior + 24 * inv - topo);
     desloc[i] = novo;
@@ -135,14 +144,26 @@ function deslocamentosEmColuna(
     fim = Math.max(fim, fimAnterior, fimDosGraficos[i] ? fimDosGraficos[i] + novo : 0);
   }
   const espaco = fim + respiro * inv - topoDoSeguinte;
-  return { desloc, espaco: podeSubir ? espaco : Math.max(0, espaco) };
+  return { desloc, espaco: podeSubir ? espaco : Math.max(0, espaco), fimTexto: fimAnterior };
 }
 
-const deslocamentosDoFinanciamento = (container: HTMLElement, inv: number) =>
-  deslocamentosEmColuna(container, inv, "data-fin", FIM_DOS_GRAFICOS_FINANCIAMENTO, TOPO_DA_ROTA, {
-    inicio: FINANCIAMENTO_AFASTAMENTO,
-    respiro: FINANCIAMENTO_RESPIRO,
-  });
+function deslocamentosDoFinanciamento(container: HTMLElement, inv: number) {
+  const coluna = deslocamentosEmColuna(
+    container,
+    inv,
+    "data-fin",
+    FIM_DOS_GRAFICOS_FINANCIAMENTO,
+    TOPO_DA_ROTA,
+    { inicio: FINANCIAMENTO_AFASTAMENTO, respiro: FINANCIAMENTO_RESPIRO },
+  );
+  const grafico = container.querySelector<HTMLElement>(SELETOR_GRAFICO_FINANCIAMENTO);
+  if (!coluna.fimTexto || !grafico) return { ...coluna, topoGrafico: 0 };
+  // Altura no frame do Figma: o gráfico é desenhado em tamanho real (zoom), então mede-se na tela.
+  const topoGrafico = coluna.fimTexto + FINANCIAMENTO_GRAFICO_AFASTAMENTO * inv;
+  const alturaGrafico = grafico.getBoundingClientRect().height * inv;
+  const espaco = topoGrafico + alturaGrafico + FINANCIAMENTO_RESPIRO * inv - TOPO_DA_ROTA;
+  return { ...coluna, espaco: Math.max(coluna.espaco, espaco), topoGrafico };
+}
 
 /** Título da Conclusão no Figma (82% + 151,16 px). */
 const TOPO_DA_CONCLUSAO = 21235;
@@ -276,6 +297,7 @@ export function PosterViewport({ children }: { children: ReactNode }) {
   const [espacoConsolidacao, setEspacoConsolidacao] = useState(0);
   const [espacoFinanciamento, setEspacoFinanciamento] = useState(0);
   const [deslocFinanciamento, setDeslocFinanciamento] = useState<readonly number[]>([]);
+  const [topoGraficoFinanciamento, setTopoGraficoFinanciamento] = useState(0);
   const [espacoReconhecimento, setEspacoReconhecimento] = useState(0);
   const [espacoPodio, setEspacoPodio] = useState(0);
   const [deslocFileira, setDeslocFileira] = useState(0);
@@ -319,6 +341,7 @@ export function PosterViewport({ children }: { children: ReactNode }) {
       );
       const financiamento = deslocamentosDoFinanciamento(container, inv);
       setEspacoFinanciamento(seMudou(financiamento.espaco));
+      setTopoGraficoFinanciamento(seMudou(financiamento.topoGrafico));
       setEspacoReconhecimento(
         seMudou(espacoDepois(container, SELETOR_RECONHECIMENTO, TOPO_DO_PODIO, inv, 48)),
       );
@@ -465,6 +488,7 @@ export function PosterViewport({ children }: { children: ReactNode }) {
             "--espaco-anos2000": `${espacoAnos2000}px`,
             "--espaco-consolidacao": `${espacoConsolidacao}px`,
             "--espaco-financiamento": `${espacoFinanciamento}px`,
+            "--fin-grafico-topo": `${topoGraficoFinanciamento}px`,
             "--espaco-reconhecimento": `${espacoReconhecimento}px`,
             "--espaco-podio": `${espacoPodio}px`,
             "--podio-fileira-desloc": `${deslocFileira}px`,

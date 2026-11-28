@@ -95,16 +95,16 @@ const CARTAO_TEXTO_CELULAR =
 const CARTAO_FOTO_CELULAR = "hidden max-md:block relative mx-auto mb-[40px] h-[399px] w-[460px]";
 
 /**
- * Parágrafos do Financiamento abaixo de 768 px (US-4.1): continuam na coluna da esquerda, mais
- * largos (até x = 1080, antes dos gráficos) e com 11 px reais. Começam a pelo menos 44 px reais
- * da borda da tela, para não ficar embaixo da trilha da linha do tempo (fixa à esquerda, ~12 a
- * 36 px; ver TrilhaDaLinhaDoTempo). Cada um desce
- * `--fin-desloc-N` (calculado no PosterViewport) para não encostar no anterior, e o gráfico ao
- * lado de cada parágrafo desce o mesmo valor (`data-fin` marca os parágrafos). O primeiro já desce
- * 40 px reais, para afastar a seção do varal acima; moedas, título e âncora descem junto com ele.
+ * Parágrafos do Financiamento abaixo de 768 px (US-4.1): coluna centralizada e texto centralizado,
+ * com a largura que preserva as quebras do cordel (1080 px menos a margem) e 11 px reais. A margem
+ * é de pelo menos 44 px reais da borda, para não ficar embaixo da trilha da linha do tempo (fixa à
+ * esquerda, ~12 a 36 px; ver TrilhaDaLinhaDoTempo); centralizada, a coluna fica ainda mais longe.
+ * Cada um desce `--fin-desloc-N` (calculado no PosterViewport) para não encostar no anterior
+ * (`data-fin` marca os parágrafos), e o gráfico de investimentos entra abaixo do último. O primeiro
+ * já desce 40 px reais, para afastar a seção do varal acima; moedas, título e âncora descem junto.
  */
 const FINANCIAMENTO_TEXTO =
-  "max-md:left-[max(110px,calc(44px*var(--inv,1)))] max-md:w-[calc(1080px-max(110px,calc(44px*var(--inv,1))))] max-md:font-normal max-md:text-[length:calc(11px*var(--inv,1))]";
+  "max-md:left-[calc(420px+max(110px,calc(44px*var(--inv,1)))/2)] max-md:w-[calc(1080px-max(110px,calc(44px*var(--inv,1))))] max-md:text-center max-md:font-normal max-md:text-[length:calc(11px*var(--inv,1))]";
 
 /**
  * Recorte de Gênero e Raça abaixo de 768 px (US-4.1): a versão do Figma (parágrafos em coluna à
@@ -1639,11 +1639,19 @@ export function DesignPoster({
         Em Pernambuco, há caminhos para incentivar a criação. O Funcultura é um mecanismo de fomento
         à produção, com editais que destinam recursos para a cultura da nação.
       </p>
+      {/*
+        Gráfico de investimentos. Abaixo de 768 px (US-4.1) sai da coluna do Figma e entra abaixo do
+        último parágrafo, com a largura da tela (`--fin-grafico-topo`, medido pelo PosterViewport), e
+        o conteúdo é desenhado em tamanho real (zoom pelo `--inv`) em vez de encolher com o pôster.
+      */}
       <div
-        className="absolute left-[calc(60%-10px)] top-[calc(51%+186px)] w-[513px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="absolute left-[calc(60%-10px)] top-[calc(51%+186px)] w-[513px] poster-nivel-consolidacao max-md:left-[max(110px,calc(44px*var(--inv,1)))] max-md:top-[var(--fin-grafico-topo)] max-md:w-[calc(1920px-2*max(110px,calc(44px*var(--inv,1))))]"
         data-node-id="163:212"
+        data-medir="financiamento-grafico"
       >
-        <Investimentos dados={investimentos} />
+        <div className="max-md:w-[calc((1920px-2*max(110px,calc(44px*var(--inv,1))))/(var(--inv,1)*0.8))] max-md:[zoom:calc(var(--inv,1)*0.8)]">
+          <Investimentos dados={investimentos} />
+        </div>
       </div>
       <div
         className={`[word-break:break-word] absolute font-corpo font-medium leading-[0] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(73%+27.24px)] w-[477px] whitespace-pre-wrap poster-recorte-1 max-md:hidden`}
