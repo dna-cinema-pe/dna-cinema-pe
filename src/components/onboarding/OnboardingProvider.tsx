@@ -70,7 +70,10 @@ interface OnboardingState {
 const OnboardingContext = createContext<OnboardingState | null>(null);
 
 const PERCENTUAIS_INICIAIS = Object.fromEntries(
-  CAPITULOS.map((c) => [c.id, 0]),
+  CAPITULOS.map((capitulo, indice) => [
+    capitulo.id,
+    (indice / CAPITULOS.length) * 100,
+  ]),
 ) as Record<CapituloId, number>;
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
@@ -129,8 +132,15 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     }
     atualizarProgresso();
     window.addEventListener("scroll", aoRolar, { passive: true });
+    window.addEventListener("pageshow", aoRolar);
+    // A altura do pôster e a restauração de scroll do navegador só se estabilizam depois do mount.
+    const observador = new ResizeObserver(aoRolar);
+    observador.observe(document.documentElement);
+    observador.observe(document.body);
     return () => {
+      observador.disconnect();
       window.removeEventListener("scroll", aoRolar);
+      window.removeEventListener("pageshow", aoRolar);
       cancelAnimationFrame(quadro);
     };
   }, []);
