@@ -214,6 +214,18 @@ body {
   }
 }
 
+/* Caranguejos da Retomada: balançam apoiados nas patas (o hover acelera; ver .caranguejo). */
+@keyframes caranguejo-balanco {
+  0%,
+  100% {
+    transform: translate3d(-6px, 0, 0) rotate(-5deg);
+  }
+
+  50% {
+    transform: translate3d(6px, 0, 0) rotate(5deg);
+  }
+}
+
 /*
  * O avião voa até o pino do Oscar e some ao pousar ali. O trajeto começa com o centro do avião em
  * x = 1320 no frame (o navegador ancora o início do offset-path na borda esquerda dele), então o
@@ -441,6 +453,21 @@ body {
 
 .super8-holofote--apagado {
   opacity: 0;
+}
+
+/*
+ * As animações abaixo ficam no contêiner de fora de cada desenho, que não tem transform próprio
+ * (o deslocamento responsivo é por margin): assim balançam na vertical da tela, e não na
+ * direção do rotate do Figma, que fica num elemento de dentro.
+ */
+.caranguejo {
+  animation: caranguejo-balanco 2.4s ease-in-out var(--atraso-caranguejo, 0s) infinite;
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+
+.caranguejo:hover {
+  animation-duration: 0.6s;
 }
 
 .plane-flight {

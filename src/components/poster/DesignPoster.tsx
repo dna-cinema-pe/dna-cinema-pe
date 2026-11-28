@@ -2139,7 +2139,7 @@ export function DesignPoster({
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada17} />
       </div>
       <div
-        className="absolute flex h-[226.369px] items-center justify-center left-[calc(60%+276.26px)] top-[calc(28%+142.29px)] w-[241.157px] poster-nivel-super8"
+        className="caranguejo [--atraso-caranguejo:-1.2s] absolute flex h-[226.369px] items-center justify-center left-[calc(60%+276.26px)] top-[calc(28%+142.29px)] w-[241.157px] poster-nivel-super8"
         data-node-id="301:515"
       >
         <div className="flex-none rotate-[-18.36deg]">
@@ -2149,7 +2149,7 @@ export function DesignPoster({
         </div>
       </div>
       <div
-        className="absolute flex h-[356.346px] items-center justify-center left-[227px] top-[calc(28%+102.64px)] w-[366.636px] poster-nivel-super8"
+        className="caranguejo absolute flex h-[356.346px] items-center justify-center left-[227px] top-[calc(28%+102.64px)] w-[366.636px] poster-nivel-super8"
         data-node-id="301:541"
       >
         <div className="flex-none rotate-[32.28deg]">
@@ -2166,7 +2166,7 @@ export function DesignPoster({
         <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup11} />
       </div>
       <div
-        className="absolute flex h-[226.369px] items-center justify-center left-[calc(20%+84px)] top-[calc(31%+68.28px)] w-[241.157px] poster-nivel-super8"
+        className="caranguejo [--atraso-caranguejo:-0.6s] absolute flex h-[226.369px] items-center justify-center left-[calc(20%+84px)] top-[calc(31%+68.28px)] w-[241.157px] poster-nivel-super8"
         data-node-id="301:554"
       >
         <div className="flex-none rotate-[-18.36deg]">
@@ -2176,7 +2176,7 @@ export function DesignPoster({
         </div>
       </div>
       <div
-        className="absolute flex h-[118.963px] items-center justify-center left-[calc(60%+225.07px)] top-[calc(31%+159.25px)] w-[134.875px] poster-nivel-super8"
+        className="caranguejo [--atraso-caranguejo:-1.8s] absolute flex h-[118.963px] items-center justify-center left-[calc(60%+225.07px)] top-[calc(31%+159.25px)] w-[134.875px] poster-nivel-super8"
         data-node-id="301:567"
       >
         <div className="flex-none rotate-[0.17deg]">
