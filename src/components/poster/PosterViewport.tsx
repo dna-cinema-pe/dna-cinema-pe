@@ -1,43 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ATRIBUTO_MEDINDO, LARGURA_POSTER, espacoDaAbertura } from "./escalaInicial.ts";
 
 /** Dimensões do frame no Figma (desktop). O mobile não tem design: o frame só é reduzido. */
-const LARGURA = 1920;
+const LARGURA = LARGURA_POSTER;
 const ALTURA = 25712;
-
-/**
- * Espaço, em px do frame, que o pôster abre depois do subtítulo da Abertura abaixo de 1280 px
- * (US-4.1), para o subtítulo (16 px reais) não passar por cima da cena da cidade.
- *
- * No Figma, o subtítulo começa em y = 1005 e a cidade em y = 1142. A conta estima a altura do
- * subtítulo pelo tamanho e pela largura dele (~100 letras, ~0,55 em por letra, linha de 1,5 em)
- * e soma um respiro mínimo de 16 px reais antes da cidade; o espaço é o quanto isso passa de 1142
- * (nunca negativo).
- *
- * ATENÇÃO: os valores abaixo precisam ser iguais às classes do subtítulo em Abertura.tsx
- * (`max-xl:text-…`, `max-xl:top-…`, `max-xl:w-…` e `max-md:w-…`).
- */
-const SUBTITULO = {
-  /** `max-xl:text-[length:max(32px,calc(14px*var(--inv,1)))]` */
-  fonteMinima: 32,
-  fonteReal: 14,
-  /** `max-xl:top-[calc(3%+233.64px+15px*var(--inv,1))]` */
-  descidaReal: 15,
-  /** `max-xl:w-[1300px]` e `max-md:w-[1600px]` */
-  larguraTablet: 1300,
-  larguraCelular: 1400,
-};
-
-function espacoDaAbertura(inv: number): number {
-  if (!window.matchMedia("(width < 80rem)").matches) return 0;
-  const celular = window.matchMedia("(width < 48rem)").matches;
-  const fonte = Math.max(SUBTITULO.fonteMinima, SUBTITULO.fonteReal * inv);
-  const largura = celular ? SUBTITULO.larguraCelular : SUBTITULO.larguraTablet;
-  const linhas = (100 * 0.55 * fonte) / largura + 1;
-  const fimDoSubtitulo = 1005 + SUBTITULO.descidaReal * inv + linhas * 1.5 * fonte;
-  return Math.max(0, fimDoSubtitulo + 16 * inv - 1142);
-}
 
 /** Colunas de parágrafos do Contexto (Contexto.tsx), acima e abaixo do varal. */
 const SELETOR_CONTEXTO_1 = '[data-medir="contexto-primeira-linha"]';
@@ -76,14 +44,23 @@ const SELETOR_CONSOLIDACAO = '[data-medir="consolidacao-texto"]';
 const TOPO_DO_VARAL_CONSOLIDACAO = 11007;
 
 /**
- * Financiamento (DesignPoster): os 7 parágrafos (`data-fin`) e, para cada um, o fim (no Figma) do
- * gráfico ao lado dele, que desce junto. Abaixo de 768 px os parágrafos ficam mais altos; cada um
- * desce o necessário para começar a 24 px reais do anterior (`--fin-desloc-N`, nunca menor que o
- * do parágrafo anterior, para os gráficos não se sobreporem; o primeiro desce
- * FINANCIAMENTO_AFASTAMENTO), e a rota do Reconhecimento Internacional desce o necessário para
- * começar a FINANCIAMENTO_RESPIRO px reais do texto e dos gráficos (`--espaco-financiamento`).
+ * Financiamento (DesignPoster): os 7 parágrafos (`data-fin`), em cordel. Abaixo de 768 px eles ficam
+ * em coluna (FINANCIAMENTO_TEXTO); cada um desce o necessário para começar a 24 px reais do anterior
+ * (`--fin-desloc-N`; o primeiro desce FINANCIAMENTO_AFASTAMENTO). O gráfico de investimentos
+ * (`data-medir="financiamento-grafico"`) entra logo abaixo do último parágrafo
+ * (`--fin-grafico-topo`), e a rota do Reconhecimento Internacional desce o necessário para começar
+ * a FINANCIAMENTO_RESPIRO px reais do fim dele (`--espaco-financiamento`).
+ *
+ * Os gráficos do Figma ao lado de cada parágrafo eram blocos cinza, trocados pelo gráfico único:
+ * nenhum parágrafo tem mais um gráfico próprio que desça junto.
  */
-const FIM_DOS_GRAFICOS_FINANCIAMENTO = [13551, 13872, 14185, 14512, 14835, 15155, 0];
+const FIM_DOS_GRAFICOS_FINANCIAMENTO = [0, 0, 0, 0, 0, 0, 0];
+
+/** Gráfico de investimentos do Financiamento (Investimentos.tsx, no DesignPoster). */
+const SELETOR_GRAFICO_FINANCIAMENTO = '[data-medir="financiamento-grafico"]';
+
+/** No celular, distância entre o último parágrafo do Financiamento e o gráfico (px reais). */
+const FINANCIAMENTO_GRAFICO_AFASTAMENTO = 32;
 
 /** Topo do pino mais alto da rota do Reconhecimento Internacional (Cannes, RotaInternacional.tsx). */
 const TOPO_DA_ROTA = 15293;
@@ -152,13 +129,13 @@ function deslocamentosEmColuna(
   { inicio = 0, respiro = 24, podeSubir = false } = {},
 ) {
   const desloc = fimDosGraficos.map(() => 0);
-  if (!window.matchMedia("(width < 48rem)").matches) return { desloc, espaco: 0 };
+  if (!window.matchMedia("(width < 48rem)").matches) return { desloc, espaco: 0, fimTexto: 0 };
   let fimAnterior = -Infinity;
   let deslocAnterior = inicio * inv;
   let fim = 0;
   for (let i = 0; i < desloc.length; i++) {
     const p = container.querySelector<HTMLElement>(`[${atributo}="${i + 1}"]`);
-    if (!p) return { desloc: desloc.map(() => 0), espaco: 0 };
+    if (!p) return { desloc: desloc.map(() => 0), espaco: 0, fimTexto: 0 };
     const topo = parseFloat(getComputedStyle(p).top);
     const novo = Math.max(deslocAnterior, fimAnterior + 24 * inv - topo);
     desloc[i] = novo;
@@ -167,14 +144,26 @@ function deslocamentosEmColuna(
     fim = Math.max(fim, fimAnterior, fimDosGraficos[i] ? fimDosGraficos[i] + novo : 0);
   }
   const espaco = fim + respiro * inv - topoDoSeguinte;
-  return { desloc, espaco: podeSubir ? espaco : Math.max(0, espaco) };
+  return { desloc, espaco: podeSubir ? espaco : Math.max(0, espaco), fimTexto: fimAnterior };
 }
 
-const deslocamentosDoFinanciamento = (container: HTMLElement, inv: number) =>
-  deslocamentosEmColuna(container, inv, "data-fin", FIM_DOS_GRAFICOS_FINANCIAMENTO, TOPO_DA_ROTA, {
-    inicio: FINANCIAMENTO_AFASTAMENTO,
-    respiro: FINANCIAMENTO_RESPIRO,
-  });
+function deslocamentosDoFinanciamento(container: HTMLElement, inv: number) {
+  const coluna = deslocamentosEmColuna(
+    container,
+    inv,
+    "data-fin",
+    FIM_DOS_GRAFICOS_FINANCIAMENTO,
+    TOPO_DA_ROTA,
+    { inicio: FINANCIAMENTO_AFASTAMENTO, respiro: FINANCIAMENTO_RESPIRO },
+  );
+  const grafico = container.querySelector<HTMLElement>(SELETOR_GRAFICO_FINANCIAMENTO);
+  if (!coluna.fimTexto || !grafico) return { ...coluna, topoGrafico: 0 };
+  // Altura no frame do Figma: o gráfico é desenhado em tamanho real (zoom), então mede-se na tela.
+  const topoGrafico = coluna.fimTexto + FINANCIAMENTO_GRAFICO_AFASTAMENTO * inv;
+  const alturaGrafico = grafico.getBoundingClientRect().height * inv;
+  const espaco = topoGrafico + alturaGrafico + FINANCIAMENTO_RESPIRO * inv - TOPO_DA_ROTA;
+  return { ...coluna, espaco: Math.max(coluna.espaco, espaco), topoGrafico };
+}
 
 /** Título da Conclusão no Figma (82% + 151,16 px). */
 const TOPO_DA_CONCLUSAO = 21235;
@@ -273,7 +262,14 @@ function espacoDepois(
 
 /**
  * Reduz o frame de 1920 px para caber na largura da janela, mantendo as proporções.
- * Fica invisível até medir a largura, para não piscar em tamanho cheio.
+ *
+ * Até medir (US-4.3), usa a escala calculada antes da pintura por SCRIPT_ESCALA_POSTER
+ * (`--escala-poster` e `--inv-poster`, ver escalaInicial.ts): o hero aparece direto do HTML do
+ * servidor, sem esperar o JavaScript (LCP). Só os grupos `.poster-deslocar`, que dependem das
+ * medições, ficam escondidos (`data-poster-medindo` no <html>) até a primeira medição feita com as
+ * fontes já carregadas, para não aparecerem no lugar errado e depois pularem (CLS). As medições
+ * rodam em `useLayoutEffect`, antes da pintura, para que uma nova instância (o Suspense troca o
+ * fallback pelo pôster com dados) já pinte com os espaços certos.
  *
  * Expõe `--inv` (1 / escala): `calc(16px * var(--inv))` dentro do frame aparece com 16 px
  * reais na tela, em qualquer largura. Usado nos ajustes de texto abaixo de 1280 px (US-4.1).
@@ -301,6 +297,7 @@ export function PosterViewport({ children }: { children: ReactNode }) {
   const [espacoConsolidacao, setEspacoConsolidacao] = useState(0);
   const [espacoFinanciamento, setEspacoFinanciamento] = useState(0);
   const [deslocFinanciamento, setDeslocFinanciamento] = useState<readonly number[]>([]);
+  const [topoGraficoFinanciamento, setTopoGraficoFinanciamento] = useState(0);
   const [espacoReconhecimento, setEspacoReconhecimento] = useState(0);
   const [espacoPodio, setEspacoPodio] = useState(0);
   const [deslocFileira, setDeslocFileira] = useState(0);
@@ -308,8 +305,9 @@ export function PosterViewport({ children }: { children: ReactNode }) {
   const [espacoJornada, setEspacoJornada] = useState(0);
   const [espacoConclusao, setEspacoConclusao] = useState(0);
   const [espacoCreditos, setEspacoCreditos] = useState(0);
+  const [medido, setMedido] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -343,6 +341,7 @@ export function PosterViewport({ children }: { children: ReactNode }) {
       );
       const financiamento = deslocamentosDoFinanciamento(container, inv);
       setEspacoFinanciamento(seMudou(financiamento.espaco));
+      setTopoGraficoFinanciamento(seMudou(financiamento.topoGrafico));
       setEspacoReconhecimento(
         seMudou(espacoDepois(container, SELETOR_RECONHECIMENTO, TOPO_DO_PODIO, inv, 48)),
       );
@@ -406,9 +405,38 @@ export function PosterViewport({ children }: { children: ReactNode }) {
       const coluna = container.querySelector(seletor);
       if (coluna) observer.observe(coluna);
     }
-    return () => observer.disconnect();
+
+    // Revela os grupos `.poster-deslocar` só depois de medir com as fontes carregadas: com a
+    // fonte de fallback os textos têm outra altura, e os espaços mudariam com tudo já visível.
+    // O limite garante que nada fique escondido se as fontes demorarem.
+    let ativo = true;
+    const revelar = () => {
+      if (!ativo) return;
+      atualizar();
+      setMedido(true);
+    };
+    const limite = window.setTimeout(revelar, 3000);
+    document.fonts?.ready.then(() => {
+      window.clearTimeout(limite);
+      revelar();
+    });
+
+    return () => {
+      ativo = false;
+      window.clearTimeout(limite);
+      observer.disconnect();
+    };
   }, []);
 
+  // Remove o atributo no mesmo commit em que os espaços medidos entram no estilo, antes da pintura.
+  useLayoutEffect(() => {
+    if (medido) document.documentElement.removeAttribute(ATRIBUTO_MEDINDO);
+  }, [medido]);
+
+  // Antes de medir, a escala vem do script de antes da pintura (escalaInicial.ts).
+  const escalaCss = escala === null ? "var(--escala-poster, 1)" : String(escala);
+  const invCss = escala === null ? "var(--inv-poster, 1)" : String(1 / escala);
+  const espacoAberturaCss = escala === null ? "var(--espaco-abertura-poster, 0px)" : `${espaco}px`;
   const escalaAtual = escala ?? 1;
   // Somas acumuladas, usadas pelos níveis do pódio em diante (globals.css).
   const atePodio =
@@ -434,7 +462,12 @@ export function PosterViewport({ children }: { children: ReactNode }) {
     <div
       ref={containerRef}
       className="relative mx-auto w-full max-w-[1920px] overflow-hidden bg-fundo"
-      style={{ height: (ALTURA + total) * escalaAtual }}
+      style={{
+        height:
+          escala === null
+            ? `calc((${ALTURA}px + ${espacoAberturaCss}) * ${escalaCss})`
+            : (ALTURA + total) * escalaAtual,
+      }}
     >
       <div
         className="absolute left-0 top-0 origin-top-left"
@@ -442,10 +475,9 @@ export function PosterViewport({ children }: { children: ReactNode }) {
           {
             width: LARGURA,
             height: ALTURA,
-            transform: `scale(${escalaAtual})`,
-            visibility: escala === null ? "hidden" : "visible",
-            "--inv": 1 / escalaAtual,
-            "--espaco-abertura": `${espaco}px`,
+            transform: `scale(${escalaCss})`,
+            "--inv": invCss,
+            "--espaco-abertura": espacoAberturaCss,
             "--espaco-contexto": `${espacoContexto}px`,
             "--espaco-ciclo": `${espacoCiclo}px`,
             "--espaco-ciclo-texto": `${espacoCicloTexto}px`,
@@ -456,6 +488,7 @@ export function PosterViewport({ children }: { children: ReactNode }) {
             "--espaco-anos2000": `${espacoAnos2000}px`,
             "--espaco-consolidacao": `${espacoConsolidacao}px`,
             "--espaco-financiamento": `${espacoFinanciamento}px`,
+            "--fin-grafico-topo": `${topoGraficoFinanciamento}px`,
             "--espaco-reconhecimento": `${espacoReconhecimento}px`,
             "--espaco-podio": `${espacoPodio}px`,
             "--podio-fileira-desloc": `${deslocFileira}px`,
