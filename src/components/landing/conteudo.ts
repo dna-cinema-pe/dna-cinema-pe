@@ -107,41 +107,18 @@ export const RECONHECIMENTO = {
   ],
 } as const;
 
-/** Cada parágrafo do recorte e o gráfico que o acompanha, quando houver. */
+/** Textos, título e ordem dos recortes visuais da seção de gênero, raça e origem. */
 export const RECORTE = {
-  titulo: ["Recorte de Gênero", "e Raça"],
-  blocos: [
-    {
-      texto:
-        "Um filme tem muitas mãos, muito mais que direção.\nTem roteiro, som e fotografia, montagem e produção.\nConhecer quem faz o cinema é olhar toda a criação.",
-      grafico: "genero",
-    },
-    {
-      texto:
-        "Mas será que as oportunidades alcançam todos por igual?\nQuem ocupa cada função?\nQuem encontra espaço profissional?\nOs dados podem revelar diferenças no audiovisual.",
-      grafico: null,
-    },
-    {
-      texto:
-        "As mulheres fazem cinema, mas precisamos investigar como ocupam cada função e onde podem trabalhar. O total de profissionais não explica tudo no olhar.",
-      grafico: null,
-    },
-    {
-      texto:
-        "Os dados do audiovisual podem apontar diferenças, mas é preciso compreender o alcance de cada pesquisa. O que vale para o Brasil não descreve todo o estado.",
-      grafico: null,
-    },
-    {
-      texto:
-        "Também precisamos saber quem consegue participar, quais grupos têm oportunidades e quem pode se destacar. Mas, para falar de raça e cor, é preciso saber como contar.",
-      grafico: "raca",
-    },
-    {
-      texto:
-        "Se os dados são incompletos, não se deve imaginar o perfil de cada pessoa nem suas histórias inventar. Uma lacuna na pesquisa também precisa se registrar.",
-      grafico: null,
-    },
+  titulo: ["Recorte de Gênero,", "Raça e Origem"],
+  paragrafos: [
+    "Um filme tem muitas mãos, muito mais que direção.\nTem roteiro, som e fotografia, montagem e produção.\nConhecer quem faz o cinema é olhar toda a criação.",
+    "Mas será que as oportunidades alcançam todos por igual?\nQuem ocupa cada função?\nQuem encontra espaço profissional?\nOs dados podem revelar diferenças no audiovisual.",
+    "As mulheres fazem cinema, mas precisamos investigar como ocupam cada função e onde podem trabalhar. O total de profissionais não explica tudo no olhar.",
+    "Os dados do audiovisual podem apontar diferenças, mas é preciso compreender o alcance de cada pesquisa. O que vale para o Brasil não descreve todo o estado.",
+    "Também precisamos saber quem consegue participar, quais grupos têm oportunidades e quem pode se destacar. Mas, para falar de raça e cor, é preciso saber como contar.",
+    "Se os dados são incompletos, não se deve imaginar o perfil de cada pessoa nem suas histórias inventar. Uma lacuna na pesquisa também precisa se registrar.",
   ],
+  graficos: ["genero", "origem", "raca"],
 } as const;
 
 export const CONCLUSAO = {

@@ -1389,8 +1389,7 @@ export function DesignPoster({
         data-node-id="163:271"
       >
         <p className="leading-[normal] mb-0">RECORTE DE GÊNERO</p>
-        <p className="leading-[normal]">ORIGEM E</p>
-        <p className="leading-[normal]">CLASSE SOCIAL</p>
+        <p className="leading-[normal]">RAÇA E ORIGEM</p>
       </div>
       <PostalPendurado
         id="amarelo-manga"
