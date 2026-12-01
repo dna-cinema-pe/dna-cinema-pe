@@ -1,9 +1,7 @@
-/* eslint-disable @next/next/no-img-element */
 import conteudo from "../content.json";
 import {
   DegrausDoPodio,
   type DegrauDoPodio,
-  type FilmeDoPodio,
 } from "../DegrausDoPodio.tsx";
 import type { PodioPremios } from "@/server/panorama.ts";
 
@@ -24,28 +22,6 @@ const ROTULOS = [
   { nodeId: "163:263", className: `[word-break:break-word] absolute font-corpo font-semibold leading-[0] left-[337px] not-italic text-[24px] text-white top-[calc(69%+123.72px)] w-[265px] max-md:left-[293px] max-md:w-[358px] ${ROTULO_CELULAR} xl:left-[523.9px] xl:top-[17610.9px]` },
   { nodeId: "163:268", className: `[word-break:break-word] absolute font-corpo font-semibold leading-[0] left-[calc(60%+199px)] not-italic text-[24px] text-white top-[calc(69%+113.72px)] whitespace-nowrap max-md:left-[1351px] max-md:w-[281px] ${ROTULO_CELULAR} xl:left-[1233.7px] xl:top-[17603.9px]` },
 ] as const;
-
-function PosterDoPodio({
-  filme,
-  className,
-}: {
-  filme?: FilmeDoPodio;
-  className: string;
-}) {
-  return (
-    <div className={`absolute overflow-hidden bg-[#8c8888] ${className}`}>
-      {filme?.poster && (
-        <img
-          loading="lazy"
-          decoding="async"
-          src={filme.poster}
-          alt={filme.alt ?? `Pôster de ${filme.titulo}`}
-          className="size-full object-cover"
-        />
-      )}
-    </div>
-  );
-}
 
 /**
  * Pódio de prêmios (US-2.8): três degraus por nível de reconhecimento. Passar o mouse, tocar ou
@@ -108,42 +84,6 @@ export function Podio({ colocacoes }: { colocacoes?: PodioPremios | null }) {
         <div
           className="absolute bg-[#d9d9d9] h-[110px] left-[calc(60%+199px)] top-[calc(68%+227.84px)] w-[281px] xl:left-[1233.7px] xl:top-[17503.8px] xl:w-[196.7px] xl:h-[77.0px]"
           data-node-id="163:255"
-        />
-        <PosterDoPodio
-          filme={degraus[0]?.filmes[1]}
-          className="h-[243px] left-[calc(40%-8px)] top-[calc(67%-1.04px)] w-[169px] xl:left-[820.0px] xl:top-[17163.6px] xl:w-[118.3px] xl:h-[170.1px]"
-        />
-        <PosterDoPodio
-          filme={degraus[1]?.filmes[1]}
-          className="h-[220px] left-[293px] top-[calc(67%+147.96px)] w-[153px] xl:left-[493.1px] xl:top-[17267.9px] xl:w-[107.1px] xl:h-[154.0px]"
-        />
-        <PosterDoPodio
-          filme={degraus[2]?.filmes[1]}
-          className="h-[213px] left-[calc(60%+169px)] top-[calc(67%+232.96px)] w-[138px] xl:left-[1212.7px] xl:top-[17327.4px] xl:w-[96.6px] xl:h-[149.1px]"
-        />
-        <PosterDoPodio
-          filme={degraus[0]?.filmes[2]}
-          className="h-[243px] left-[calc(40%+254px)] top-[calc(67%-1.04px)] w-[169px] xl:left-[1003.4px] xl:top-[17163.6px] xl:w-[118.3px] xl:h-[170.1px]"
-        />
-        <PosterDoPodio
-          filme={degraus[1]?.filmes[2]}
-          className="h-[220px] left-[calc(20%+146px)] top-[calc(67%+147.96px)] w-[153px] xl:left-[659.0px] xl:top-[17267.9px] xl:w-[107.1px] xl:h-[154.0px]"
-        />
-        <PosterDoPodio
-          filme={degraus[2]?.filmes[2]}
-          className="h-[213px] left-[calc(80%-1px)] top-[calc(67%+232.96px)] w-[138px] xl:left-[1362.5px] xl:top-[17327.4px] xl:w-[96.6px] xl:h-[149.1px]"
-        />
-        <PosterDoPodio
-          filme={degraus[0]?.filmes[0]}
-          className="h-[412px] left-[calc(40%+62px)] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] top-[calc(66%+48.08px)] w-[286px] xl:left-[869.0px] xl:top-[17018.0px] xl:w-[200.2px] xl:h-[288.4px]"
-        />
-        <PosterDoPodio
-          filme={degraus[1]?.filmes[0]}
-          className="h-[373px] left-[356px] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] top-[calc(66%+219.08px)] w-[259px] xl:left-[537.2px] xl:top-[17137.7px] xl:w-[181.3px] xl:h-[261.1px]"
-        />
-        <PosterDoPodio
-          filme={degraus[2]?.filmes[0]}
-          className="h-[361px] left-[calc(60%+226px)] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] top-[calc(67%+50.96px)] w-[234px] xl:left-[1252.6px] xl:top-[17200.0px] xl:w-[163.8px] xl:h-[252.7px]"
         />
         <p
           className="[word-break:break-word] absolute font-corpo font-semibold leading-[normal] left-[calc(60%+282px)] not-italic text-[120px] text-black top-[calc(68%+190.84px)] whitespace-nowrap xl:left-[1291.8px] xl:top-[17477.9px] xl:text-[84px]"
