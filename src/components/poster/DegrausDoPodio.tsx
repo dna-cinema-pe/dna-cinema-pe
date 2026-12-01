@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useId, useState } from "react";
 import { registrarUmaVez } from "@/lib/metricas.ts";
+import { CarrosselDoPodio } from "./CarrosselDoPodio.tsx";
 
 export interface FilmeDoPodio {
   id: number;
@@ -23,6 +24,17 @@ const AREAS = [
   { left: 807, top: 17018, width: 352, height: 802 },
   { left: 293, top: 17189, width: 358, height: 633 },
   { left: 1351, top: 17278, width: 281, height: 544 },
+] as const;
+
+/**
+ * Carrossel que aparece sobre o degrau ativo (um de cada vez), com a base 16 px (frame) acima do
+ * topo do degrau, para dar um respiro entre o pódio e o filme. Centrado no degrau; 336 px de altura
+ * (320 + 16 de respiro). No desktop (`xl:`) as medidas seguem a redução de 70% do pódio.
+ */
+const CARROSSEIS = [
+  "h-[336px] left-[calc(40%-21px)] top-[calc(68%+18.84px-336px)] w-[472px] xl:left-[817.7px] xl:top-[17122.3px] xl:w-[316.8px] xl:h-[235.2px]",
+  "h-[336px] left-[239px] top-[calc(68%+170.84px-336px)] w-[472px] xl:left-[462.1px] xl:top-[17228.7px] xl:w-[316.8px] xl:h-[235.2px]",
+  "h-[336px] left-[calc(60%+119px)] top-[calc(68%+227.84px-336px)] w-[441px] xl:left-[1196.9px] xl:top-[17268.6px] xl:w-[271.7px] xl:h-[235.2px]",
 ] as const;
 
 /** Cartões cinza mostrados enquanto o jornalismo não define os filmes do degrau. */
@@ -129,6 +141,14 @@ export function DegrausDoPodio({ degraus }: { degraus: DegrauDoPodio[] }) {
           style={desktop ? areaNoDesktop(AREAS[i]) : AREAS[i]}
         />
       ))}
+
+      {degrauAtivo && ativo !== null && (
+        <CarrosselDoPodio
+          key={`carrossel-${ativo}`}
+          filmes={degrauAtivo.filmes}
+          className={CARROSSEIS[ativo]}
+        />
+      )}
 
       {degrauAtivo && (
         <div
