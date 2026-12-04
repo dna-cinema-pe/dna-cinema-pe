@@ -112,7 +112,9 @@ const FINANCIAMENTO_TEXTO =
  * Recorte de Gênero e Raça abaixo de 768 px (US-4.1): a versão do Figma (parágrafos em coluna à
  * esquerda e gráficos à direita) fica oculta e entra RECORTE_CELULAR, em coluna única e em fluxo:
  * parágrafos 1 a 3, gráfico de gênero, parágrafos 4 a 6 e gráfico de raça. Os gráficos usam os
- * mesmos Hotspots (mesmo id, então a descoberta conta uma vez só). O PosterViewport mede a coluna
+ * mesmos Hotspots (mesmo id, então a descoberta conta uma vez só). A coluna começa 32 px reais
+ * depois do título, que tem três linhas (71% + 74,48 px de topo, 492 px de altura no frame), e não
+ * no topo do Figma (73% + 27,24 px), onde encostaria nele. O PosterViewport mede a coluna
  * (`data-medir="recorte-celular"`) para posicionar a Conclusão (`--espaco-recorte`).
  */
 const RECORTE_TEXTOS = [
@@ -124,7 +126,7 @@ const RECORTE_TEXTOS = [
   "Se os dados são incompletos, não se deve imaginar o perfil de cada pessoa nem suas histórias inventar. Uma lacuna na pesquisa também precisa se registrar.",
 ];
 const RECORTE_CELULAR =
-  "hidden max-md:flex absolute left-[260px] w-[1400px] top-[calc(73%+27.24px)] flex-col items-center gap-[calc(24px*var(--inv,1))] font-corpo text-white poster-nivel-podio";
+  "hidden max-md:flex absolute left-[260px] w-[1400px] top-[max(calc(73%+27.24px),calc(71%+566.48px+32px*var(--inv,1)))] flex-col items-center gap-[calc(24px*var(--inv,1))] font-corpo text-white poster-nivel-podio";
 const RECORTE_PARAGRAFO = "w-full text-center font-normal leading-[normal] text-[length:calc(14px*var(--inv,1))]";
 const GRAFICO_CELULAR =
   "relative flex w-[1100px] flex-col gap-[calc(8px*var(--inv,1))] py-[calc(8px*var(--inv,1))] font-semibold";
