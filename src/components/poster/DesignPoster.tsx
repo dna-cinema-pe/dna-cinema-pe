@@ -84,7 +84,7 @@ const DESLOCADO_COM_CONTEXTO =
  * e o resto (`--espaco-retomada`).
  */
 const TEXTO_VALENTE =
-  "Mas fazer cinema exige recursos, equipamento e condição. Mas nem sempre quem tem histórias consegue trazê-las à exibição. Décadas depois, outras gerações buscaram formas de experimentação.";
+  "Nos anos noventa, novas forças entraram em ação. Enquanto o Brasil vivia a Retomada da produção, Recife pulsava com o Manguebeat, misturando música e inquietação.";
 const TEXTO_RAP =
   "Entre Science e musicalidade, novas histórias ganharam lugar. Mas não foi uma força apenas que fez o cinema avançar: cultura, Nação e trabalho também ajudaram a transformar.";
 const CARTAO_TEXTO_CELULAR =
