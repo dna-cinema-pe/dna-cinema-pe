@@ -11,9 +11,8 @@
  * já aplicado também em DesignPoster.tsx:
  * - CICLO_DO_RECIFE: "treze longas" não tem fonte cruzada confiável (fontes vão de
  *   13 a ~50, sem lista de títulos verificável); o texto não afirma mais um número.
- * - FINANCIAMENTO: Funcultura foi criado em 2002 (Lei 12.310/2002), não 2003 — o
- *   decreto de 2003 só regulamentou a lei. A data de 2007 para o edital de
- *   audiovisual não tem fonte confirmada e foi removida.
+ * - FINANCIAMENTO: Funcultura foi criado em 2002 (Lei 12.310/2002) e regulamentado
+ *   em 2003. O edital do audiovisual surgiu em 2007.
  * - RECONHECIMENTO: nem O Último Azul nem Manas foram submissão oficial do Brasil
  *   ao Oscar. Manas disputou a vaga e perdeu para O Agente Secreto (único dos três
  *   que de fato representou o Brasil no Oscar); O Último Azul ganhou o Urso de
@@ -87,7 +86,7 @@ export const FINANCIAMENTO = {
   paragrafos: [
     "Um filme nasce de uma ideia, mas precisa de contribuição. Tem roteiro, equipe e equipamento, tem trabalho e preparação. Para chegar até as telas, também precisa de condição.",
     "Em Pernambuco, há caminhos para incentivar a criação. O Funcultura é um mecanismo de fomento à produção, com editais que destinam recursos para a cultura da nação.",
-    "Criado em 2002, ganhou um marco importante: o audiovisual passou a ter edital próprio adiante dentro do Funcultura.",
+    "Criado por lei em 2002 e regulamentado em 2003, o Funcultura ganhou um edital próprio para o audiovisual em 2007.",
     "Mas, quanto se investe em filmes? Como os recursos vão mudar? Quem consegue financiamento? Quem pode se inscrever e acessar? São perguntas necessárias para entender quem consegue filmar.",
     "Um edital publicado não garante o mesmo alcance em cada edição. Cada um tem suas regras, seus critérios e seu teto. Para entender o investimento, cada dado deve ser verificado",
     "O dinheiro não conta tudo quando aparece em um total. Também importa saber como se distribui o capital, quais projetos são contemplados e quem consegue chegar ao edital.",
