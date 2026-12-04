@@ -14,11 +14,12 @@ const TIPOS = [
 type Tipo = (typeof TIPOS)[number]["valor"];
 
 /**
- * Reais sem centavos, no formato do pôster (R$ 12.950.000). Formata na mão para o HTML do
+ * Reais no formato do pôster (R$ 12.950.000). Formata na mão para o HTML do
  * servidor e o do cliente saírem iguais, sem depender do ICU do runtime.
  */
 function formatarReais(valor: number): string {
-  return `R$ ${String(Math.round(valor)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+  const [reais, centavos] = valor.toFixed(2).split(".");
+  return `R$ ${reais.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}${centavos === "00" ? "" : `,${centavos}`}`;
 }
 
 function contarProjetos(total: number): string {
@@ -54,10 +55,8 @@ function DetalhesDoAno({ item }: { item: InvestimentoPorAno }) {
  * "Pago" declara a lacuna em vez de repetir (ou inventar) números. O tooltip e a tabela trazem o
  * valor em reais, o número de projetos e a fonte de cada ano.
  *
- * Do tablet para cima, os detalhes do ano escolhido ficam num painel abaixo da lista. No celular
- * (abaixo de 768 px), onde a lista é longa e o painel ficaria longe, eles aparecem num balão ao
- * lado do fim da barra tocada; tocar de novo no ano, tocar fora ou Esc fecham. O painel continua
- * no DOM (só visualmente oculto no celular) para os leitores de tela.
+ * Os detalhes aparecem num balão junto à barra e num painel acessível. Tocar de novo no ano,
+ * tocar fora ou apertar Esc fecha o balão.
  */
 export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) {
   const [tipo, setTipo] = useState<Tipo>("anunciado");
@@ -73,7 +72,6 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
   const anos = dados?.porAno ?? [];
   const selecionado: InvestimentoPorAno | null = anos.find((item) => item.ano === ativo) ?? null;
   const maior = Math.max(...anos.map((item) => item.valorRegistradoBrl), 1);
-  const rotuloTipo = anunciado ? "anunciado" : "pago";
 
   // No toque, tocar fora do gráfico fecha o balão (o iOS nem sempre tira o foco ao tocar fora).
   useEffect(() => {
@@ -93,8 +91,7 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
           Financiamento
         </figcaption>
         <p className="mt-4 text-[16px] leading-snug text-papel">
-          Os aportes por ano não carregaram. O gráfico de financiamento volta a aparecer quando a
-          base responder.
+          Não há aportes disponíveis ou não foi possível carregar os dados de financiamento.
         </p>
       </figure>
     );
@@ -138,14 +135,14 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
 
       <p className="mt-4 min-h-[66px] text-[15px] leading-[1.35] text-papel">
         {anunciado
-          ? "Anunciado: valor destinado a cada filme no edital, como está registrado na base. Não indica a data nem o ritmo do desembolso."
+          ? "Série disponível: aportes registrados para os filmes do acervo. A base não identifica o total anunciado nem o valor pago; o ano é o do edital."
           : "Pago: quanto foi de fato desembolsado por ano. A base do projeto não tem esse registro — só o valor destinado a cada filme."}
       </p>
 
       <div
         id={idGrafico}
         role="group"
-        aria-label={`Financiamento ${rotuloTipo} por ano`}
+        aria-label={anunciado ? "Aportes registrados por ano" : "Financiamento pago por ano"}
         className="mt-5"
       >
         {anunciado ? (
@@ -190,11 +187,10 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
                       <span className="block h-full bg-ouro" style={{ width: `${largura}%` }} />
                     </span>
                   </button>
-                  {/* Balão do celular, centrado na altura da barra e ao lado do fim dela. */}
                   {selecionado?.ano === item.ano && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute bottom-[7px] z-30 hidden w-max translate-y-1/2 rounded-xl border border-ouro/60 bg-fundo px-4 py-3 text-left shadow-[0_8px_24px_rgba(0,0,0,0.6)] max-md:block"
+                      className="pointer-events-none absolute bottom-[7px] z-30 w-max translate-y-1/2 rounded-xl border border-ouro/60 bg-fundo px-4 py-3 text-left shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
                       style={
                         // Largura máxima: o espaço do lado em que abre, para não passar da borda.
                         aDireita
@@ -283,7 +279,7 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
         >
           <table className="w-full border-collapse text-[13px]">
             <caption className="sr-only">
-              Financiamento por ano do edital: valor anunciado, valor pago, número de projetos e
+              Financiamento por ano do edital: aportes registrados, valor pago, número de projetos e
               fonte.
             </caption>
             <thead>
@@ -292,7 +288,7 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
                   Ano
                 </th>
                 <th scope="col" className={CELULA}>
-                  Anunciado
+                  Aportes registrados
                 </th>
                 <th scope="col" className={CELULA}>
                   Pago

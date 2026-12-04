@@ -33,7 +33,10 @@ async function PosterComDados() {
     obterRecorteRaca().catch(() => null),
     obterPremiosInternacionais().catch(() => null),
     obterPodioPremios().catch(() => null),
-    obterInvestimentos().catch(() => null),
+    obterInvestimentos().catch((erro: unknown) => {
+      console.error("Erro ao carregar investimentos:", erro);
+      return null;
+    }),
   ]);
 
   return (

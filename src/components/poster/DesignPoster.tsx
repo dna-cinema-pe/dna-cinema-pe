@@ -1649,8 +1649,8 @@ export function DesignPoster({
         data-node-id="163:207"
         data-fin="3"
       >
-        Criado em 2002, ganhou um marco importante: o audiovisual passou a ter edital próprio
-        adiante dentro do Funcultura.
+        Criado por lei em 2002 e regulamentado em 2003, o Funcultura ganhou um edital próprio para
+        o audiovisual em 2007.
       </p>
       <p
         className={`[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+4px)] not-italic text-[24px] text-white top-[calc(53%+12.64px)] w-[477px] poster-nivel-consolidacao ${FINANCIAMENTO_TEXTO} max-md:[--extra:var(--fin-desloc-2)]`}
