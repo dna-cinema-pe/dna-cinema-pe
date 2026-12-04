@@ -3,6 +3,7 @@ import type {
   PodioPremios,
   PremiosInternacionais,
   RecorteGenero,
+  RecorteOrigem,
   RecorteRaca,
 } from "@/server/panorama.ts";
 import { Hotspot } from "@/components/onboarding/Hotspot.tsx";
@@ -17,7 +18,10 @@ import { Anos2000 } from "./secoes/Anos2000.tsx";
 import { Consolidacao } from "./secoes/Consolidacao.tsx";
 import { Podio } from "./secoes/Podio.tsx";
 import { ReconhecimentoInternacional } from "./secoes/ReconhecimentoInternacional.tsx";
+import { RecorteDemografico } from "./RecorteDemografico.tsx";
 import { PostalPendurado } from "./PostalPendurado.tsx";
+import { Investimentos } from "./Investimentos.tsx";
+import type { Investimentos as DadosInvestimentos } from "@/server/investimentos.ts";
 
 /**
  * Espaço extra depois do subtítulo da Abertura, abaixo de 1280 px (US-4.1). O subtítulo cresce
@@ -30,7 +34,7 @@ import { PostalPendurado } from "./PostalPendurado.tsx";
  * Os grupos não têm caixa (`display: contents`), para não virarem camadas do tamanho do pôster
  * na memória (isso derrubava o Safari do iPhone).
  */
-const DESLOCADO = "poster-deslocar [--deslocar:var(--espaco-abertura,0px)]";
+const DESLOCADO = "poster-deslocar poster-deslocar--abertura [--deslocar:var(--espaco-abertura,0px)]";
 
 /**
  * Igual a DESLOCADO, mas desce a soma de todos os espaços que o pôster abre abaixo de 1280 px
@@ -93,22 +97,24 @@ const CARTAO_TEXTO_CELULAR =
 const CARTAO_FOTO_CELULAR = "hidden max-md:block relative mx-auto mb-[40px] h-[399px] w-[460px]";
 
 /**
- * Parágrafos do Financiamento abaixo de 768 px (US-4.1): continuam na coluna da esquerda, mais
- * largos (até x = 1080, antes dos gráficos) e com 11 px reais. Começam a pelo menos 44 px reais
- * da borda da tela, para não ficar embaixo da trilha da linha do tempo (fixa à esquerda, ~12 a
- * 36 px; ver TrilhaDaLinhaDoTempo). Cada um desce
- * `--fin-desloc-N` (calculado no PosterViewport) para não encostar no anterior, e o gráfico ao
- * lado de cada parágrafo desce o mesmo valor (`data-fin` marca os parágrafos). O primeiro já desce
- * 40 px reais, para afastar a seção do varal acima; moedas, título e âncora descem junto com ele.
+ * Parágrafos do Financiamento abaixo de 768 px (US-4.1): coluna centralizada e texto centralizado,
+ * com a largura que preserva as quebras do cordel (1080 px menos a margem) e 11 px reais. A margem
+ * é de pelo menos 44 px reais da borda, para não ficar embaixo da trilha da linha do tempo (fixa à
+ * esquerda, ~12 a 36 px; ver TrilhaDaLinhaDoTempo); centralizada, a coluna fica ainda mais longe.
+ * Cada um desce `--fin-desloc-N` (calculado no PosterViewport) para não encostar no anterior
+ * (`data-fin` marca os parágrafos), e o gráfico de investimentos entra abaixo do último. O primeiro
+ * já desce 40 px reais, para afastar a seção do varal acima; moedas, título e âncora descem junto.
  */
 const FINANCIAMENTO_TEXTO =
-  "max-md:left-[max(110px,calc(44px*var(--inv,1)))] max-md:w-[calc(1080px-max(110px,calc(44px*var(--inv,1))))] max-md:font-normal max-md:text-[length:calc(11px*var(--inv,1))]";
+  "max-md:left-[calc(420px+max(110px,calc(44px*var(--inv,1)))/2)] max-md:w-[calc(1080px-max(110px,calc(44px*var(--inv,1))))] max-md:text-center max-md:font-normal max-md:text-[length:calc(11px*var(--inv,1))]";
 
 /**
  * Recorte de Gênero e Raça abaixo de 768 px (US-4.1): a versão do Figma (parágrafos em coluna à
  * esquerda e gráficos à direita) fica oculta e entra RECORTE_CELULAR, em coluna única e em fluxo:
  * parágrafos 1 a 3, gráfico de gênero, parágrafos 4 a 6 e gráfico de raça. Os gráficos usam os
- * mesmos Hotspots (mesmo id, então a descoberta conta uma vez só). O PosterViewport mede a coluna
+ * mesmos Hotspots (mesmo id, então a descoberta conta uma vez só). A coluna começa 32 px reais
+ * depois do título, que tem três linhas (71% + 74,48 px de topo, 492 px de altura no frame), e não
+ * no topo do Figma (73% + 27,24 px), onde encostaria nele. O PosterViewport mede a coluna
  * (`data-medir="recorte-celular"`) para posicionar a Conclusão (`--espaco-recorte`).
  */
 const RECORTE_TEXTOS = [
@@ -120,7 +126,7 @@ const RECORTE_TEXTOS = [
   "Se os dados são incompletos, não se deve imaginar o perfil de cada pessoa nem suas histórias inventar. Uma lacuna na pesquisa também precisa se registrar.",
 ];
 const RECORTE_CELULAR =
-  "hidden max-md:flex absolute left-[260px] w-[1400px] top-[calc(73%+27.24px)] flex-col items-center gap-[calc(24px*var(--inv,1))] font-corpo text-white poster-nivel-podio";
+  "hidden max-md:flex absolute left-[260px] w-[1400px] top-[max(calc(73%+27.24px),calc(71%+566.48px+32px*var(--inv,1)))] flex-col items-center gap-[calc(24px*var(--inv,1))] font-corpo text-white poster-nivel-podio";
 const RECORTE_PARAGRAFO = "w-full text-center font-normal leading-[normal] text-[length:calc(14px*var(--inv,1))]";
 const GRAFICO_CELULAR =
   "relative flex w-[1100px] flex-col gap-[calc(8px*var(--inv,1))] py-[calc(8px*var(--inv,1))] font-semibold";
@@ -131,24 +137,25 @@ const GRAFICO_LEGENDA = "flex items-center justify-end gap-[calc(6px*var(--inv,1
 const GRAFICO_COR = "size-[calc(10px*var(--inv,1))] shrink-0";
 
 const assetPathPrefix = "/poster";
-const imgImage2 = `${assetPathPrefix}/6cfd1.png`;
-const imgImage1 = `${assetPathPrefix}/4f3e8.png`;
-const imgImage15 = `${assetPathPrefix}/a239c.png`;
-const imgRectangle15 = `${assetPathPrefix}/bb5e0.png`;
-const imgRectangle16 = `${assetPathPrefix}/1764f.png`;
-const imgRectangle17 = `${assetPathPrefix}/51870.png`;
-const imgRectangle19 = `${assetPathPrefix}/a6ff2.png`;
-const imgRectangle25 = `${assetPathPrefix}/cfa07.png`;
+const imgImage2 = `${assetPathPrefix}/6cfd1.webp`;
+const imgImage1 = `${assetPathPrefix}/4f3e8.webp`;
+const imgImage15 = `${assetPathPrefix}/a239c.webp`;
+const imgSuper8Realizadores = `${assetPathPrefix}/super8-realizadores.webp`;
+const imgRectangle15 = `${assetPathPrefix}/bb5e0.webp`;
+const imgRectangle16 = `${assetPathPrefix}/1764f.webp`;
+const imgRectangle17 = `${assetPathPrefix}/51870.webp`;
+const imgRectangle19 = `${assetPathPrefix}/a6ff2.webp`;
+const imgRectangle25 = `${assetPathPrefix}/cfa07.webp`;
 // 04a8f e 50445: versões reduzidas (US-4.1). Os originais (2475 × 1443 e 1920 × 2560 px) aparecem
 // com no máximo ~400 px do frame e, decodificados, pesavam ~34 MB no iPhone; as cópias têm o dobro
 // do tamanho exibido no desktop.
-const imgRectangle27 = `${assetPathPrefix}/04a8f-reduzida.png`;
-const imgRectangle26 = `${assetPathPrefix}/14c87.png`;
-const imgRectangle21 = `${assetPathPrefix}/7dabb.png`;
-const imgRectangle22 = `${assetPathPrefix}/1124d.png`;
-const imgRectangle23 = `${assetPathPrefix}/50445-reduzida.png`;
-const imgRectangle24 = `${assetPathPrefix}/f00b8.png`;
-const imgChatGptImage25DeSetDe20261458301 = `${assetPathPrefix}/0e24a.png`;
+const imgRectangle27 = `${assetPathPrefix}/04a8f-reduzida.webp`;
+const imgRectangle26 = `${assetPathPrefix}/14c87.webp`;
+const imgRectangle21 = `${assetPathPrefix}/7dabb.webp`;
+const imgRectangle22 = `${assetPathPrefix}/1124d.webp`;
+const imgRectangle23 = `${assetPathPrefix}/50445-reduzida.webp`;
+const imgRectangle24 = `${assetPathPrefix}/f00b8.webp`;
+const imgChatGptImage25DeSetDe20261458301 = `${assetPathPrefix}/0e24a.webp`;
 const imgCamada1 = `${assetPathPrefix}/052eb.svg`;
 const imgCamada2 = `${assetPathPrefix}/0a233.svg`;
 const imgCamada3 = `${assetPathPrefix}/a1863.svg`;
@@ -199,9 +206,9 @@ const imgGroup9 = `${assetPathPrefix}/6e384.svg`;
 const imgGroup32 = `${assetPathPrefix}/88159.svg`;
 const imgVector53 = `${assetPathPrefix}/a19ac.svg`;
 const imgArcoCiclo = `${assetPathPrefix}/90d88.svg`;
-const imgCicloRecife1 = `${assetPathPrefix}/ciclo-recife-1.png`;
-const imgCicloRecife2 = `${assetPathPrefix}/ciclo-recife-2.png`;
-const imgCicloRecife3 = `${assetPathPrefix}/ciclo-recife-3.png`;
+const imgCicloRecife1 = `${assetPathPrefix}/ciclo-recife-1.webp`;
+const imgCicloRecife2 = `${assetPathPrefix}/ciclo-recife-2.webp`;
+const imgCicloRecife3 = `${assetPathPrefix}/ciclo-recife-3.webp`;
 const imgEllipse2 = `${assetPathPrefix}/ea310.svg`;
 const imgGroup14 = `${assetPathPrefix}/5f164.svg`;
 const imgGroup15 = `${assetPathPrefix}/b0c58.svg`;
@@ -212,7 +219,6 @@ const imgVector55 = `${assetPathPrefix}/f972f.svg`;
 const imgGroup42 = `${assetPathPrefix}/19879.svg`;
 const imgGroup43 = `${assetPathPrefix}/29b3f.svg`;
 const imgVector56 = `${assetPathPrefix}/912fd.svg`;
-const imgVector57 = `${assetPathPrefix}/28f91.svg`;
 const imgGroup44 = `${assetPathPrefix}/710c4.svg`;
 const imgGroup6 = `${assetPathPrefix}/f0eaf.svg`;
 const imgGroup10 = `${assetPathPrefix}/b6ff1.svg`;
@@ -257,25 +263,31 @@ const imgCamada26 = `${assetPathPrefix}/9b157.svg`;
 const imgCamada27 = `${assetPathPrefix}/7188f.svg`;
 
 interface DesignPosterProps {
-  /** Vem de `obterRecorteGenero()`. Sem dado, o gráfico de gênero vira placeholder. */
+  /** Vem de `obterRecorteGenero()` e alimenta o gráfico de gênero. */
   genero?: RecorteGenero | null;
-  /** Vem de `obterRecorteRaca()`. Sem dado, o gráfico de raça vira placeholder. */
+  /** Vem de `obterRecorteOrigem()`. A naturalidade ausente não entra no denominador. */
+  origem?: RecorteOrigem | null;
+  /** Vem de `obterRecorteRaca()` e informa a cobertura limitada de cor/raça. */
   raca?: RecorteRaca | null;
   /** Vem de `obterPremiosInternacionais()`. Sem dado, os pinos da rota avisam que não carregou. */
   premios?: PremiosInternacionais | null;
   /** Vem de `obterPodioPremios()`. Sem dado, os degraus mostram placeholders. */
   podio?: PodioPremios | null;
+  /** Vem de `obterInvestimentos()`. Sem dado, a seção de financiamento avisa que não carregou. */
+  investimentos?: DadosInvestimentos | null;
 }
 
+/** Usadas só nos gráficos de gênero e raça do celular (RECORTE_CELULAR); no desktop, RecorteDemografico. */
 const BARRA_MAX = 382;
-const BARRA_BORDA_DIREITA = 402;
 const CINZA_PLACEHOLDER = "#d9d9d9";
 
 export function DesignPoster({
   genero = null,
+  origem = null,
   raca = null,
   premios = null,
   podio = null,
+  investimentos = null,
 }: DesignPosterProps) {
   const maior = genero ? Math.max(genero.mulheres, genero.homens, 1) : 0;
   const larguraMulheres = genero ? Math.round((BARRA_MAX * genero.mulheres) / maior) : 253;
@@ -322,7 +334,7 @@ export function DesignPoster({
       >
         <div className="flex-none rotate-[17.69deg]">
           <div className="h-[361px] relative w-[352px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada1} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada1} />
           </div>
         </div>
       </div>
@@ -332,7 +344,7 @@ export function DesignPoster({
       >
         <div className="flex-none rotate-[8.43deg]">
           <div className="h-[241.845px] relative w-[155.656px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada2} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada2} />
           </div>
         </div>
       </div>
@@ -341,21 +353,21 @@ export function DesignPoster({
         data-node-id="283:117"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada3} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada3} />
       </div>
       <div
         className="cloud-float cloud-float--slow absolute inset-[12.99%_76.56%_86.46%_4.27%] poster-nivel-ciclo"
         data-node-id="288:144"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada3} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada3} />
       </div>
       <div
         className="cloud-float cloud-float--reverse absolute inset-[13.76%_4.86%_85.73%_71.46%] poster-nivel-ciclo"
         data-node-id="288:147"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada4} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada4} />
       </div>
       <div
         className="absolute h-[1576px] left-[70px] overflow-clip top-[calc(93%+153.84px)] w-[1780px]"
@@ -367,7 +379,7 @@ export function DesignPoster({
           data-name="bandeira"
         >
           <div className="absolute inset-[0_-1.49%]">
-            <img alt="" className="block max-w-none size-full" src={imgBandeira} />
+            <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgBandeira} />
           </div>
         </div>
       </div>
@@ -382,6 +394,8 @@ export function DesignPoster({
         data-name="image 2"
       >
         <img
+          loading="lazy"
+          decoding="async"
           alt=""
           className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
           src={imgImage2}
@@ -393,6 +407,8 @@ export function DesignPoster({
         data-name="image 3"
       >
         <img
+          loading="lazy"
+          decoding="async"
           alt=""
           className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
           src={imgImage2}
@@ -405,14 +421,14 @@ export function DesignPoster({
         data-node-id="46:291"
         data-name="Vector"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector14} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector14} />
       </div>
       <div
         className="absolute inset-[5.98%_88.85%_93.99%_7.71%]"
         data-node-id="46:297"
         data-name="Vector"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector15} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector15} />
       </div>
       <div
         className="absolute contents left-[calc(60%+77px)] top-[calc(5%+139.28px)]"
@@ -423,14 +439,14 @@ export function DesignPoster({
           data-node-id="46:207"
           data-name="Vector"
         >
-          <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector16} />
+          <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector16} />
         </div>
         <div
           className="absolute inset-[6.47%_7.55%_93.48%_88.75%]"
           data-node-id="46:293"
           data-name="Vector"
         >
-          <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector17} />
+          <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector17} />
         </div>
         <div
           className="absolute contents left-[calc(60%+77px)] top-[calc(5%+139.28px)]"
@@ -447,6 +463,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector18}
@@ -458,6 +476,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector19}
@@ -469,6 +489,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector20}
@@ -480,6 +502,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector21}
@@ -491,6 +515,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector22}
@@ -502,6 +528,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector23}
@@ -513,6 +541,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector24}
@@ -524,6 +554,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector25}
@@ -535,6 +567,8 @@ export function DesignPoster({
               data-name="image 1"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
                 src={imgImage1}
@@ -552,6 +586,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector18}
@@ -563,6 +599,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector19}
@@ -574,6 +612,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector20}
@@ -585,6 +625,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector21}
@@ -596,6 +638,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector22}
@@ -607,6 +651,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector23}
@@ -618,6 +664,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector24}
@@ -629,6 +677,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector25}
@@ -640,6 +690,8 @@ export function DesignPoster({
               data-name="image 1"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
                 src={imgImage1}
@@ -661,6 +713,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector26}
@@ -672,6 +726,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector27}
@@ -683,6 +739,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector28}
@@ -694,6 +752,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector29}
@@ -705,6 +765,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector30}
@@ -716,6 +778,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector31}
@@ -727,6 +791,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector32}
@@ -738,6 +804,8 @@ export function DesignPoster({
                 data-name="Vector"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute block inset-0 max-w-none size-full"
                   src={imgVector33}
@@ -749,6 +817,8 @@ export function DesignPoster({
                 data-name="image 1"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   alt=""
                   className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
                   src={imgImage1}
@@ -761,6 +831,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector34}
@@ -772,6 +844,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector35}
@@ -783,6 +857,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector36}
@@ -794,6 +870,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector37}
@@ -805,6 +883,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector38}
@@ -816,6 +896,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector39}
@@ -827,6 +909,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector40}
@@ -838,6 +922,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector41}
@@ -849,6 +935,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector42}
@@ -860,6 +948,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector43}
@@ -871,6 +961,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector44}
@@ -882,6 +974,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector45}
@@ -893,6 +987,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector46}
@@ -904,6 +1000,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector47}
@@ -915,6 +1013,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector48}
@@ -926,6 +1026,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector49}
@@ -937,6 +1039,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector50}
@@ -948,6 +1052,8 @@ export function DesignPoster({
               data-name="Vector"
             >
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute block inset-0 max-w-none size-full"
                 src={imgVector51}
@@ -968,6 +1074,8 @@ export function DesignPoster({
         >
           <div className="flex-none rotate-[9.49deg]">
             <img
+              loading="lazy"
+              decoding="async"
               alt="Ponte sobre o rio Capibaribe no Recife, em cena dos anos 1920"
               className="h-[350px] object-cover relative w-[571.677px]"
               src={imgCicloRecife1}
@@ -984,6 +1092,8 @@ export function DesignPoster({
         >
           <div className="flex-none rotate-[14.59deg]">
             <img
+              loading="lazy"
+              decoding="async"
               alt="Público em frente a um cinema do Recife com cartazes de filmes"
               className="h-[350px] object-cover relative w-[569.769px]"
               src={imgCicloRecife2}
@@ -1000,6 +1110,8 @@ export function DesignPoster({
         >
           <div className="flex-none rotate-[25.46deg]">
             <img
+              loading="lazy"
+              decoding="async"
               alt="Ator em cena de filme do Ciclo do Recife"
               className="h-[350px] object-cover relative w-[542.991px]"
               src={imgCicloRecife3}
@@ -1012,7 +1124,7 @@ export function DesignPoster({
         data-node-id="129:2"
       >
         <div className="absolute inset-[-0.47%_0_-0.63%_-0.15%]">
-          <img alt="" className="block max-w-none size-full" src={imgVector52} />
+          <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector52} />
         </div>
       </div>
       <div
@@ -1043,7 +1155,7 @@ export function DesignPoster({
         <p className="leading-[normal] max-xl:inline">sobre as suas condições?</p>
       </div>
       <div className="absolute inset-[29.33%_1.21%_64.46%_95.73%] poster-nivel-super8" data-node-id="46:340">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup9} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup9} />
       </div>
       <div
         className="pointer-events-none absolute flex inset-[18.57%_13.67%_80.72%_78.91%] items-center justify-center poster-nivel-ciclo-texto"
@@ -1052,12 +1164,12 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-52.0135cqw,81.064cqh)] rotate-[26.71deg] w-[hypot(47.9865cqw,18.936cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup32} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup32} />
           </div>
         </div>
       </div>
       <div className="absolute inset-[29.33%_1.21%_64.46%_95.73%] poster-nivel-super8" data-node-id="163:94">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup9} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup9} />
       </div>
       <div
         className="absolute h-[959px] left-[122px] top-[calc(22%+94.36px)] w-[1678px] poster-nivel-ciclo-final"
@@ -1065,6 +1177,8 @@ export function DesignPoster({
         data-name="image 15"
       >
         <img
+          loading="lazy"
+          decoding="async"
           alt=""
           className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
           src={imgImage15}
@@ -1075,7 +1189,7 @@ export function DesignPoster({
         data-node-id="61:18"
       >
         <div className="absolute inset-[-0.9%_-0.17%]">
-          <img alt="" className="block max-w-none size-full" src={imgVector53} />
+          <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector53} />
         </div>
       </div>
       {/*
@@ -1098,22 +1212,39 @@ export function DesignPoster({
         data-node-id="288:159"
         data-name="ARCO CICLO"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgArcoCiclo} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgArcoCiclo} />
       </div>
       <div
         className="-translate-x-1/2 absolute z-30 h-[916px] left-1/2 top-[calc(22%+138.36px)] w-[940px] poster-nivel-ciclo-final"
         data-node-id="149:10"
       >
         <img
+          loading="lazy"
+          decoding="async"
           alt=""
           className="super8-holofote absolute block inset-0 max-w-none size-full"
           src={imgEllipse2}
         />
       </div>
-      {/* Cortinas do Super-8: cobrem o palco (mesma caixa da "image 15") até abrirem. */}
+      {/*
+        Foto do Super-8 (frame 132:717 do Figma), atrás das cortinas: aparece quando elas abrem.
+        Centralizada no palco, abaixo da bambinela e entre os panos recolhidos, na proporção da foto.
+      */}
+      <img
+        loading="lazy"
+        decoding="async"
+        alt="Foto em preto e branco de Celso Marconi, Jomard Muniz de Brito e Aristides Guimarães, realizadores do Ciclo Super 8"
+        className="super8-foto absolute z-10 h-[629px] left-[311px] top-[calc(22%+294.36px)] w-[1300px] object-cover shadow-[0_24px_60px_rgb(0_0_0/0.6)] poster-nivel-ciclo-final"
+        data-node-id="132:717"
+        src={imgSuper8Realizadores}
+      />
+      {/*
+        Cortinas do Super-8: cobrem o palco (mesma caixa da "image 15") até abrirem. Têm o mesmo
+        nível do palco (`poster-nivel-ciclo-final`) para descerem junto com ele abaixo de 1280 px.
+      */}
       <div
         aria-hidden="true"
-        className="super8-cortinas pointer-events-none absolute z-20 h-[959px] left-[122px] overflow-hidden top-[calc(22%+94.36px)] w-[1678px]"
+        className="super8-cortinas pointer-events-none absolute z-20 h-[959px] left-[122px] overflow-hidden top-[calc(22%+94.36px)] w-[1678px] poster-nivel-ciclo-final"
       >
         <div className="super8-cortina super8-cortina--esquerda" />
         <div className="super8-cortina super8-cortina--direita" />
@@ -1140,7 +1271,7 @@ export function DesignPoster({
           <div className="flex-none rotate-[3.94deg] max-md:rotate-[1.5deg]">
             <div className="bg-[#d9d9d9] h-[747.369px] relative w-[526.736px] max-md:h-auto max-md:min-h-[747.369px] max-md:px-[25px] max-md:pt-[33px] max-md:pb-[40px]">
               <div className={CARTAO_FOTO_CELULAR}>
-                <img alt="" className="absolute inset-0 max-w-none object-cover pointer-events-none size-full" src={imgRectangle16} />
+                <img loading="lazy" decoding="async" alt="" className="absolute inset-0 max-w-none object-cover pointer-events-none size-full" src={imgRectangle16} />
               </div>
               <p className={CARTAO_TEXTO_CELULAR}>{TEXTO_VALENTE}</p>
             </div>
@@ -1153,6 +1284,8 @@ export function DesignPoster({
           <div className="flex-none rotate-[3.94deg]">
             <div className="h-[399px] relative w-[460px]">
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
                 src={imgRectangle16}
@@ -1183,6 +1316,8 @@ export function DesignPoster({
           <div aria-hidden className="absolute inset-0 pointer-events-none">
             <div className="absolute bg-[#a8a8a8] inset-0" />
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute max-w-none object-cover size-full"
               src={imgRectangle15}
@@ -1209,7 +1344,7 @@ export function DesignPoster({
           <div className="flex-none rotate-[-7.25deg] max-md:rotate-[-1.5deg]">
             <div className="bg-white h-[747.369px] relative w-[526.736px] max-md:h-auto max-md:min-h-[747.369px] max-md:px-[25px] max-md:pt-[33px] max-md:pb-[40px]">
               <div className={CARTAO_FOTO_CELULAR}>
-                <img alt="" className="absolute inset-0 max-w-none object-cover pointer-events-none size-full" src={imgRectangle17} />
+                <img loading="lazy" decoding="async" alt="" className="absolute inset-0 max-w-none object-cover pointer-events-none size-full" src={imgRectangle17} />
               </div>
               {/* 23 px a mais de cada lado: o texto deste cartão é mais estreito (431 px no Figma). */}
               <p className={`${CARTAO_TEXTO_CELULAR} px-[23px]`}>{TEXTO_RAP}</p>
@@ -1223,6 +1358,8 @@ export function DesignPoster({
           <div className="flex-none rotate-[-7.25deg]">
             <div className="h-[403px] relative w-[461.756px]">
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
                 src={imgRectangle17}
@@ -1248,12 +1385,26 @@ export function DesignPoster({
       >
         FINANCIAMENTO
       </p>
+      {/*
+        Repete a queda das moedas. Aparece só depois que as cinco pousam (AnimacoesDoPoster), logo
+        abaixo do título, centralizado com ele: entre as moedas não há espaço livre. Tem o mesmo nível
+        e o mesmo deslocamento do título no celular, para descer junto com ele.
+      */}
+      <button
+        type="button"
+        aria-label="Repetir a queda das moedas"
+        className="moedas-repetir hotspot absolute z-20 -translate-x-1/2 left-[calc(20%+586.5px)] top-[calc(50%+369px)] rounded-full border-2 border-ouro bg-fundo/90 px-5 py-2 font-corpo text-[24px] font-semibold text-ouro whitespace-nowrap hover:bg-ouro hover:text-fundo poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)] max-md:top-[calc(50%+369px+6px*var(--inv,1))] max-md:px-[calc(10px*var(--inv,1))] max-md:py-[calc(5px*var(--inv,1))] max-md:text-[length:calc(11px*var(--inv,1))]"
+      >
+        <span aria-hidden="true">↺ </span>Derrubar de novo
+      </button>
       <div
+        id="titulo-recorte-demografico"
         className="-translate-x-1/2 [word-break:break-word] absolute font-titulo leading-[0] left-[982px] not-italic text-[120px] text-center text-white top-[calc(71%+74.48px)] whitespace-nowrap poster-nivel-podio"
         data-node-id="163:271"
       >
         <p className="leading-[normal] mb-0">RECORTE DE GÊNERO</p>
-        <p className="leading-[normal]">E RAÇA</p>
+        <p className="leading-[normal]">ORIGEM E</p>
+        <p className="leading-[normal]">CLASSE SOCIAL</p>
       </div>
       <PostalPendurado
         id="amarelo-manga"
@@ -1264,6 +1415,8 @@ export function DesignPoster({
         <div className="flex-none rotate-[1.28deg]">
           <div className="h-[308.221px] relative w-[260.803px]">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
               src={imgRectangle19}
@@ -1279,6 +1432,8 @@ export function DesignPoster({
         <div className="flex-none rotate-[11.02deg]">
           <div className="h-[455px] relative w-[385px]">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
               src={imgRectangle25}
@@ -1294,6 +1449,8 @@ export function DesignPoster({
         <div className="flex-none rotate-[-1.83deg]">
           <div className="h-[455px] relative w-[385px]">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
               src={imgRectangle27}
@@ -1309,6 +1466,8 @@ export function DesignPoster({
         <div className="flex-none rotate-[11.22deg]">
           <div className="h-[455px] relative w-[385px]">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
               src={imgRectangle26}
@@ -1323,12 +1482,12 @@ export function DesignPoster({
       >
         <div className="-scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup14} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup14} />
           </div>
         </div>
       </div>
       <div className="absolute inset-[47.95%_95.38%_21.06%_1.25%] poster-nivel-consolidacao bottom-[calc(21.06%-var(--espaco-financiamento,0px)-var(--espaco-reconhecimento,0px)-var(--espaco-podio,0px))]" data-node-id="162:74">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup15} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup15} />
       </div>
       <div
         className="absolute flex inset-[35.53%_1.21%_52.07%_95.47%] items-center justify-center poster-nivel-super8 max-xl:bottom-[calc(52.07%-var(--espaco-retomada,0px)-var(--espaco-anos2000,0px)-var(--espaco-consolidacao,0px))]"
@@ -1337,7 +1496,7 @@ export function DesignPoster({
       >
         <div className="-scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup20} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup20} />
           </div>
         </div>
       </div>
@@ -1348,7 +1507,7 @@ export function DesignPoster({
       >
         <div className="-scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup21} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup21} />
           </div>
         </div>
       </div>
@@ -1357,7 +1516,7 @@ export function DesignPoster({
         data-node-id="163:152"
       >
         <div className="absolute inset-[-0.44%_-0.17%]">
-          <img alt="" className="block max-w-none size-full" src={imgVector54} />
+          <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector54} />
         </div>
       </div>
       <div
@@ -1365,7 +1524,7 @@ export function DesignPoster({
         data-node-id="163:156"
       >
         <div className="absolute inset-[-1.84%_-0.23%]">
-          <img alt="" className="block max-w-none size-full" src={imgVector55} />
+          <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector55} />
         </div>
       </div>
       <PostalPendurado
@@ -1376,6 +1535,8 @@ export function DesignPoster({
         <div className="flex-none rotate-[-6.71deg]">
           <div className="h-[344.818px] relative w-[291.769px]">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
               src={imgRectangle21}
@@ -1391,6 +1552,8 @@ export function DesignPoster({
         <div className="flex-none rotate-[-1.83deg]">
           <div className="h-[358.877px] relative w-[303.665px]">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
               src={imgRectangle22}
@@ -1405,7 +1568,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(22.5385cqw,98.251cqh)] rotate-[-4.12deg] w-[hypot(77.4615cqw,-1.74897cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup42} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup42} />
           </div>
         </div>
       </div>
@@ -1417,6 +1580,8 @@ export function DesignPoster({
         <div className="flex-none rotate-[-1.83deg]">
           <div className="h-[358.877px] relative w-[303.665px]">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
               src={imgRectangle23}
@@ -1431,7 +1596,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(12.9846cqw,99.0954cqh)] rotate-[-2.11deg] w-[hypot(87.0154cqw,-0.90464cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup43} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup43} />
           </div>
         </div>
       </div>
@@ -1440,7 +1605,7 @@ export function DesignPoster({
         data-node-id="163:160"
       >
         <div className="absolute inset-[-1.51%_-0.23%]">
-          <img alt="" className="block max-w-none size-full" src={imgVector56} />
+          <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector56} />
         </div>
       </div>
       <Consolidacao />
@@ -1484,8 +1649,8 @@ export function DesignPoster({
         data-node-id="163:207"
         data-fin="3"
       >
-        Criado em 2002, ganhou um marco importante: o audiovisual passou a ter edital próprio
-        adiante dentro do Funcultura.
+        Criado por lei em 2002 e regulamentado em 2003, o Funcultura ganhou um edital próprio para
+        o audiovisual em 2007.
       </p>
       <p
         className={`[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+4px)] not-italic text-[24px] text-white top-[calc(53%+12.64px)] w-[477px] poster-nivel-consolidacao ${FINANCIAMENTO_TEXTO} max-md:[--extra:var(--fin-desloc-2)]`}
@@ -1495,62 +1660,26 @@ export function DesignPoster({
         Em Pernambuco, há caminhos para incentivar a criação. O Funcultura é um mecanismo de fomento
         à produção, com editais que destinam recursos para a cultura da nação.
       </p>
-      <p
-        className="[word-break:break-word] absolute font-corpo font-semibold leading-[normal] left-[calc(60%+185px)] not-italic text-[24px] text-white top-[calc(51%+220.88px)] whitespace-nowrap poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+      {/*
+        Gráfico de investimentos. Abaixo de 768 px (US-4.1) sai da coluna do Figma e entra abaixo do
+        último parágrafo, com a largura da tela (`--fin-grafico-topo`, medido pelo PosterViewport), e
+        o conteúdo é desenhado em tamanho real (zoom pelo `--inv`) em vez de encolher com o pôster.
+      */}
+      <div
+        className="absolute left-[calc(60%-10px)] top-[calc(51%+186px)] w-[513px] poster-nivel-consolidacao max-md:left-[max(110px,calc(44px*var(--inv,1)))] max-md:top-[var(--fin-grafico-topo)] max-md:w-[calc(1920px-2*max(110px,calc(44px*var(--inv,1))))]"
         data-node-id="163:212"
+        data-medir="financiamento-grafico"
       >
-        GRAFICOS
-      </p>
+        <div className="max-md:w-[calc((1920px-2*max(110px,calc(44px*var(--inv,1))))/(var(--inv,1)*0.8))] max-md:[zoom:calc(var(--inv,1)*0.8)]">
+          <Investimentos dados={investimentos} />
+        </div>
+      </div>
+      {/*
+        Coluna narrativa do recorte demográfico: o primeiro parágrafo usa o mesmo topo do quadro de
+        gráficos (`top-[calc(73%+150px)]` em RecorteDemografico) para as duas colunas começarem juntas.
+      */}
       <div
-        className="absolute bg-[#d9d9d9] h-[45px] left-[calc(40%+352px)] top-[calc(52%+135.76px)] w-[94px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
-        data-node-id="163:213"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[132px] left-[calc(60%+174px)] top-[calc(52%+48.76px)] w-[77px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
-        data-node-id="163:214"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[215px] left-[calc(80%+18px)] top-[calc(51%+220.88px)] w-[79px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
-        data-node-id="163:215"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[205px] left-[calc(40%+352px)] top-[calc(53%+39.64px)] w-[513px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-2)]"
-        data-node-id="163:216"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[30px] left-[calc(40%+353px)] top-[calc(55%+13.4px)] w-[512px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-3)]"
-        data-node-id="163:217"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[25px] left-[calc(40%+353px)] top-[calc(54%+209.52px)] w-[326px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-3)]"
-        data-node-id="163:218"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[41px] left-[calc(40%+356px)] top-[calc(54%+137.52px)] w-[253px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-3)]"
-        data-node-id="163:219"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[45px] left-[calc(40%+369px)] top-[calc(57%+134.16px)] w-[94px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-5)]"
-        data-node-id="163:220"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[132px] left-[calc(60%+203px)] top-[calc(57%+47.16px)] w-[77px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-5)]"
-        data-node-id="163:221"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[215px] left-[calc(80%+35px)] top-[calc(56%+220.28px)] w-[79px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-5)]"
-        data-node-id="163:222"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[205px] left-[calc(40%+369px)] top-[calc(58%+37.04px)] w-[513px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-6)]"
-        data-node-id="163:223"
-      />
-      <div
-        className="absolute bg-[#d9d9d9] h-[205px] left-[calc(40%+352px)] top-[calc(55%+165.4px)] w-[513px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-4)]"
-        data-node-id="163:228"
-      />
-      <div
-        className={`[word-break:break-word] absolute font-corpo font-medium leading-[0] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(73%+27.24px)] w-[477px] whitespace-pre-wrap poster-recorte-1 max-md:hidden`}
+        className="[word-break:break-word] absolute font-corpo font-medium leading-[0] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(73%+150px)] w-[477px] whitespace-pre-wrap poster-recorte-1 max-md:hidden"
         data-node-id="163:273"
         data-rec="1"
       >
@@ -1559,7 +1688,7 @@ export function DesignPoster({
         <p className="leading-[normal] max-md:inline">Conhecer quem faz o cinema é olhar toda a criação.</p>
       </div>
       <div
-        className={`[word-break:break-word] absolute font-corpo font-medium leading-[0] left-[calc(20%+24px)] not-italic text-[24px] text-white top-[calc(74%+52.12px)] w-[477px] whitespace-pre-wrap poster-recorte-2 max-md:hidden`}
+        className="[word-break:break-word] absolute font-corpo font-medium leading-[0] left-[calc(20%+24px)] not-italic text-[24px] text-white top-[calc(74%+174.88px)] w-[477px] whitespace-pre-wrap poster-recorte-2 max-md:hidden"
         data-node-id="163:274"
         data-rec="2"
       >
@@ -1570,7 +1699,7 @@ export function DesignPoster({
         </p>
       </div>
       <p
-        className={`[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(76%+75.88px)] w-[477px] poster-recorte-4 max-md:hidden`}
+        className="[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(76%+198.64px)] w-[477px] poster-recorte-4 max-md:hidden"
         data-node-id="163:275"
         data-rec="4"
       >
@@ -1578,7 +1707,7 @@ export function DesignPoster({
         cada pesquisa. O que vale para o Brasil não descreve todo o estado.
       </p>
       <p
-        className={`[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(77%+79.76px)] w-[477px] poster-recorte-5 max-md:hidden`}
+        className="[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(77%+202.52px)] w-[477px] poster-recorte-5 max-md:hidden"
         data-node-id="163:277"
         data-rec="5"
       >
@@ -1586,7 +1715,7 @@ export function DesignPoster({
         se destacar. Mas, para falar de raça e cor, é preciso saber como contar.
       </p>
       <p
-        className={`[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(78%+87.64px)] w-[477px] poster-recorte-6 max-md:hidden`}
+        className="[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(78%+210.4px)] w-[477px] poster-recorte-6 max-md:hidden"
         data-node-id="163:278"
         data-rec="6"
       >
@@ -1594,21 +1723,13 @@ export function DesignPoster({
         inventar. Uma lacuna na pesquisa também precisa se registrar.
       </p>
       <p
-        className={`[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(75%+82px)] w-[477px] poster-recorte-3 max-md:hidden`}
+        className="[word-break:break-word] absolute font-corpo font-medium leading-[normal] left-[calc(20%+26px)] not-italic text-[24px] text-white top-[calc(75%+204.76px)] w-[477px] poster-recorte-3 max-md:hidden"
         data-node-id="163:276"
         data-rec="3"
       >
         As mulheres fazem cinema, mas precisamos investigar como ocupam cada função e onde podem
         trabalhar. O total de profissionais não explica tudo no olhar.
       </p>
-      <div
-        className="absolute h-[106px] left-[calc(20%+26px)] top-[calc(60%+5.8px)] w-[892px] poster-nivel-financiamento"
-        data-node-id="196:11"
-      >
-        <div className="absolute inset-[-4.25%_0_-18.34%_-0.5%]">
-          <img alt="" className="block max-w-none size-full" src={imgVector57} />
-        </div>
-      </div>
       <div
         className="falling-poster hotspot absolute z-10 flex h-[380.488px] items-center justify-center left-[calc(60%+3px)] top-[calc(43%+44.84px)] w-[329.539px] poster-nivel-consolidacao"
         role="button"
@@ -1620,6 +1741,8 @@ export function DesignPoster({
           <div className="flex-none rotate-[-4.27deg]">
             <div className="h-[358.877px] relative w-[303.665px]">
               <img
+                loading="lazy"
+                decoding="async"
                 alt=""
                 className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
                 src={imgRectangle24}
@@ -1628,10 +1751,13 @@ export function DesignPoster({
           </div>
         </div>
       </div>
-      {/* Área de pouso: centrado sobre onde o pôster cai (top + --queda-poster), acima dele. */}
+      {/*
+        Área de pouso: centrado sobre onde o pôster cai (top + --queda-poster), acima dele. Mesmo
+        nível do pôster (`poster-nivel-consolidacao`), para descer junto abaixo de 1280 px.
+      */}
       <button
         type="button"
-        className="falling-poster__repor hotspot absolute z-20 -translate-x-1/2 rounded-full border-2 border-ouro bg-fundo/90 px-6 py-3 font-corpo text-[28px] font-semibold text-ouro whitespace-nowrap hover:bg-ouro hover:text-fundo left-[calc(60%+167.77px)] top-[calc(43%+44.84px+var(--queda-poster)-96px)]"
+        className="falling-poster__repor hotspot absolute z-20 -translate-x-1/2 rounded-full border-2 border-ouro bg-fundo/90 px-6 py-3 font-corpo text-[28px] font-semibold text-ouro whitespace-nowrap hover:bg-ouro hover:text-fundo left-[calc(60%+167.77px)] top-[calc(43%+44.84px+var(--queda-poster)-96px)] poster-nivel-consolidacao"
       >
         ↺ Pendurar de novo
       </button>
@@ -1642,105 +1768,12 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-53.6546cqw,93.3857cqh)] rotate-[15.98deg] w-[hypot(46.3454cqw,6.61433cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup44} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup44} />
           </div>
         </div>
       </div>
       <Podio colocacoes={podio} />
-      {/* Gráfico de gênero do Figma; no celular fica oculto e entra o de RECORTE_CELULAR. */}
-      <div className="contents poster-recorte-1 max-md:hidden">
-      <Hotspot
-        id="hotspot-genero"
-        style={{ top: "calc(73% + 16px)", left: "calc(60% - 10px)", width: 460, height: 240 }}
-        tooltip={dicaGenero} dicaGrande
-      />
-      </div>
-      <div
-        className="absolute contents left-[calc(40%+301px)] top-[calc(73%+16.24px)] poster-recorte-1 max-md:hidden"
-        data-node-id="223:160"
-      >
-        <div
-          className="absolute h-[41px] top-[calc(73%+25.24px)]"
-          style={{ left: `calc(60% + ${BARRA_BORDA_DIREITA - larguraMulheres}px)`, width: larguraMulheres, backgroundColor: corMulheres }}
-          data-node-id="163:287"
-        />
-        <div
-          className="absolute h-[41px] top-[calc(73%+85.24px)]"
-          style={{ left: `calc(60% + ${BARRA_BORDA_DIREITA - larguraHomens}px)`, width: larguraHomens, backgroundColor: corHomens }}
-          data-node-id="196:34"
-        />
-        <p
-          className="[word-break:break-word] absolute font-corpo font-semibold leading-[normal] left-[calc(60%-2px)] not-italic text-[20px] text-white top-[calc(73%+177.24px)] whitespace-nowrap"
-          data-node-id="196:36"
-        >
-          Mulheres no cinema pernambucano
-        </p>
-        <p
-          className="[word-break:break-word] absolute font-corpo font-semibold leading-[normal] left-[calc(60%+7px)] not-italic text-[20px] text-white top-[calc(73%+225.24px)] whitespace-nowrap"
-          data-node-id="196:37"
-        >
-          Homens no cinema pernambucano
-        </p>
-        <div
-          className="absolute bg-[red] left-[calc(60%+379px)] size-[23px] top-[calc(73%+181.24px)]"
-          data-node-id="196:38"
-        />
-        <div
-          className="absolute bg-[#e3a54f] left-[calc(60%+379px)] size-[23px] top-[calc(73%+229.24px)]"
-          data-node-id="196:40"
-        />
-        <p
-          className="[word-break:break-word] absolute font-corpo font-semibold leading-[normal] left-[calc(60%+55px)] not-italic text-[40px] text-white top-[calc(73%+16.24px)] whitespace-nowrap"
-          data-node-id="196:41"
-        >{textoMulheres}</p>
-        <p
-          className="[word-break:break-word] absolute font-corpo font-semibold leading-[normal] left-[calc(40%+301px)] not-italic text-[40px] text-white top-[calc(73%+82.24px)] whitespace-nowrap"
-          data-node-id="196:42"
-        >{textoHomens}</p>
-      </div>
-      {/* Gráfico de raça do Figma; no celular fica oculto e entra o de RECORTE_CELULAR. */}
-      <div className="contents poster-recorte-4 max-md:hidden">
-      <Hotspot
-        id="hotspot-raca"
-        style={{ top: "calc(76% + 28px)", left: "calc(60% - 10px)", width: 460, height: 260 }}
-        tooltip={dicaRaca} dicaGrande
-      />
-      </div>
-      <div
-        className="absolute left-[calc(60%-10px)] top-[calc(76%+28.88px)] w-[460px] space-y-6 poster-recorte-4 max-md:hidden"
-        data-medir="recorte-raca"
-      >
-        {itensRaca.map(
-          (item, indice) => {
-            const cor = ["red", "#e3a54f", "#8c8888", "#f2e8d5", "#a34a32"][indice % 5];
-            const largura = raca
-              ? Math.round((BARRA_MAX * item.percentual) / maiorPercentualRaca)
-              : BARRA_MAX;
-
-            return (
-              <div key={item.categoria}>
-                <div className="flex items-center gap-5">
-                  <span className="w-[82px] font-corpo text-[40px] font-semibold text-white">
-                    {raca ? `${item.percentual}%` : "--%"}
-                  </span>
-                  <div className="flex h-[41px] flex-1 justify-end">
-                    <div
-                      className="h-full"
-                      style={{
-                        width: largura,
-                        backgroundColor: raca ? cor : CINZA_PLACEHOLDER,
-                      }}
-                    />
-                  </div>
-                </div>
-                <p className="mt-2 text-right font-corpo text-[20px] font-semibold text-white">
-                  {item.categoria}
-                </p>
-              </div>
-            );
-          },
-        )}
-      </div>
+      <RecorteDemografico genero={genero} origem={origem} raca={raca} />
       <div className={RECORTE_CELULAR} data-medir="recorte-celular">
         {RECORTE_TEXTOS.slice(0, 3).map((texto) => (
           <p key={texto} className={RECORTE_PARAGRAFO}>
@@ -1770,7 +1803,7 @@ export function DesignPoster({
             Homens no cinema pernambucano
             <span className={GRAFICO_COR} style={{ backgroundColor: corHomens }} />
           </p>
-          <Hotspot id="hotspot-genero" style={{ left: 0, top: 0, width: "100%", height: "100%" }} tooltip={dicaGenero} dicaGrande />
+          <Hotspot id="hotspot-genero" style={{ left: 0, top: 0, width: "100%", height: "100%" }} tooltip={dicaGenero} dicaGrande grafico="genero" />
         </div>
         {RECORTE_TEXTOS.slice(3).map((texto) => (
           <p key={texto} className={RECORTE_PARAGRAFO}>
@@ -1797,7 +1830,7 @@ export function DesignPoster({
               <p className="text-right text-[length:calc(11px*var(--inv,1))]">{item.categoria}</p>
             </div>
           ))}
-          <Hotspot id="hotspot-raca" style={{ left: 0, top: 0, width: "100%", height: "100%" }} tooltip={dicaRaca} dicaGrande />
+          <Hotspot id="hotspot-raca" style={{ left: 0, top: 0, width: "100%", height: "100%" }} tooltip={dicaRaca} dicaGrande grafico="raca" />
         </div>
       </div>
       <div
@@ -1807,7 +1840,7 @@ export function DesignPoster({
       >
         <div className="-scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full" data-name="Group">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup6} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup6} />
           </div>
         </div>
       </div>
@@ -1821,52 +1854,54 @@ export function DesignPoster({
           data-node-id="202:148"
           data-name="Group"
         >
-          <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup10} />
+          <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup10} />
         </div>
       </div>
       <div
-        className="absolute inset-[37.6%_71.82%_61.25%_11.04%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:0s] absolute inset-[37.6%_71.82%_61.25%_11.04%] poster-nivel-retomada"
         data-node-id="221:109"
         data-name="Vector"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector58} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector58} />
       </div>
       <div
-        className="absolute inset-[38.19%_25.1%_61.58%_71.56%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-1.4s] absolute inset-[38.19%_25.1%_61.58%_71.56%] poster-nivel-retomada"
         data-node-id="221:113"
         data-name="Vector"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector59} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector59} />
       </div>
       <div
-        className="absolute inset-[37.54%_51.3%_61.76%_38.28%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-0.7s] absolute inset-[37.54%_51.3%_61.76%_38.28%] poster-nivel-retomada"
         data-node-id="221:110"
         data-name="Vector"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector60} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector60} />
       </div>
       <div
-        className="absolute inset-[38.9%_19.84%_60.55%_71.98%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-2.1s] absolute inset-[38.9%_19.84%_60.55%_71.98%] poster-nivel-retomada"
         data-node-id="221:111"
         data-name="Vector"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector61} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector61} />
       </div>
       <div
-        className="absolute inset-[39.15%_53.85%_60.33%_38.28%] poster-nivel-retomada"
+        className="fogo-artificio [--atraso-fogo:-2.8s] absolute inset-[39.15%_53.85%_60.33%_38.28%] poster-nivel-retomada"
         data-node-id="221:112"
         data-name="Vector"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector62} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector62} />
       </div>
       <div
-        className="absolute flex inset-[40.78%_47.54%_58.68%_45.68%] items-center justify-center poster-nivel-anos2000"
+        className="ancora-queda absolute flex inset-[40.78%_47.54%_58.68%_45.68%] items-center justify-center poster-nivel-anos2000"
         data-node-id="221:124"
         style={{ containerType: "size" }}
       >
         <div className="flex-none h-[hypot(-41.4897cqw,67.9907cqh)] rotate-[30.22deg] skew-x-[0.4deg] w-[hypot(58.5103cqw,32.0093cqh)]">
           <div className="relative size-full" data-name="image 20 (Traced)">
             <img
+              loading="lazy"
+              decoding="async"
               alt=""
               className="absolute block inset-0 max-w-none size-full"
               src={imgImage20Traced}
@@ -1874,6 +1909,17 @@ export function DesignPoster({
           </div>
         </div>
       </div>
+      {/*
+        Repete a queda da âncora. Aparece só depois que ela assenta no fundo (`--pousou`), à direita
+        dela (abaixo fica o título da Consolidação), na mesma altura e no mesmo nível responsivo.
+      */}
+      <button
+        type="button"
+        aria-label="Repetir a queda da âncora"
+        className="ancora-queda__repetir hotspot absolute z-20 left-[1032px] top-[calc(40.78%+42px)] rounded-full border-2 border-ouro bg-fundo/90 px-5 py-2 font-corpo text-[24px] font-semibold text-ouro whitespace-nowrap hover:bg-ouro hover:text-fundo poster-nivel-anos2000 max-md:px-[calc(10px*var(--inv,1))] max-md:py-[calc(5px*var(--inv,1))] max-md:text-[length:calc(11px*var(--inv,1))]"
+      >
+        <span aria-hidden="true">↺ </span>Soltar de novo
+      </button>
       <div
         className="absolute flex inset-[34.16%_13.92%_64.78%_79.81%] items-center justify-center poster-nivel-super8 max-md:[--extra:calc(40px*var(--inv,1))]"
         data-node-id="220:12"
@@ -1881,7 +1927,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-46.8715cqw,94.877cqh)] rotate-[12.31deg] w-[hypot(53.1285cqw,5.12304cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup25} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup25} />
           </div>
         </div>
       </div>
@@ -1892,7 +1938,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(50.3294cqw,94.1628cqh)] rotate-[-14.07deg] w-[hypot(49.6706cqw,-5.83724cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup26} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup26} />
           </div>
         </div>
       </div>
@@ -1903,15 +1949,15 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-41.0157cqw,95.9271cqh)] rotate-[9.75deg] w-[hypot(58.9843cqw,4.07292cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup27} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup27} />
           </div>
         </div>
       </div>
       <div className="absolute inset-[21.83%_83.79%_77.23%_10.42%] poster-nivel-ciclo-final" data-node-id="222:138">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup28} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup28} />
       </div>
       <div className="pointer-events-none absolute inset-[17.06%_82.66%_82.29%_13.39%] poster-nivel-ciclo-texto" data-node-id="222:149">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup30} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup30} />
       </div>
       <div
         className="pointer-events-none absolute flex inset-[17.81%_41.35%_81.52%_49.95%] items-center justify-center poster-nivel-ciclo-texto"
@@ -1920,7 +1966,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-66.1992cqw,70.71cqh)] rotate-[42.01deg] w-[hypot(33.8008cqw,29.29cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup31} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup31} />
           </div>
         </div>
       </div>
@@ -1931,7 +1977,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-62.2207cqw,73.6519cqh)] rotate-[37.51deg] w-[hypot(37.7793cqw,26.3481cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup29} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup29} />
           </div>
         </div>
       </div>
@@ -1942,7 +1988,7 @@ export function DesignPoster({
       >
         <div className="-rotate-180 -scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full" data-name="Vector">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector10} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector10} />
           </div>
         </div>
       </div>
@@ -1953,7 +1999,7 @@ export function DesignPoster({
       >
         <div className="-rotate-180 -scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full" data-name="Vector">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector13} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector13} />
           </div>
         </div>
       </div>
@@ -1966,7 +2012,7 @@ export function DesignPoster({
         Só no celular: a partir de 768 px os espaços são pequenos e a moldura já fecha esticando 1×.
       */}
       <div className="absolute inset-[78.93%_1.16%_0.44%_1.42%] poster-nivel-podio bottom-[calc(0.44%-1*(var(--espaco-recorte,0px)+var(--espaco-conclusao,0px)+var(--espaco-jornada,0px)+var(--espaco-creditos,0px)))] max-md:bottom-[calc(0.44%-1.2517*(var(--espaco-recorte,0px)+var(--espaco-conclusao,0px)+var(--espaco-jornada,0px)+var(--espaco-creditos,0px)))]" data-node-id="251:17">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup33} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup33} />
       </div>
       <div
         className="absolute flex inset-[78.95%_95.43%_3.7%_1.25%] items-center justify-center poster-nivel-podio bottom-[calc(3.7%-var(--espaco-recorte,0px)-var(--espaco-conclusao,0px)-var(--espaco-jornada,0px)-var(--espaco-creditos,0px))]"
@@ -1975,7 +2021,7 @@ export function DesignPoster({
       >
         <div className="-scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup16} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup16} />
           </div>
         </div>
       </div>
@@ -1987,7 +2033,7 @@ export function DesignPoster({
       >
         <div className="-scale-x-100 flex-none h-[100cqh] w-[100cqw]">
           <div className="relative size-full" data-name="Vector">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector63} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgVector63} />
           </div>
         </div>
       </div>
@@ -1996,42 +2042,42 @@ export function DesignPoster({
         data-node-id="288:131"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada10} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada10} />
       </div>
       <div
         className="-translate-x-1/2 absolute h-[125.26px] left-[calc(50%+0.25px)] top-[calc(13%+43.44px)] w-[106.51px] poster-nivel-ciclo"
         data-node-id="288:155"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada11} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada11} />
       </div>
       <div
         className="absolute h-[54.14px] left-[324px] top-[calc(14%+157.32px)] w-[45.88px] poster-nivel-ciclo"
         data-node-id="288:160"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada12} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada12} />
       </div>
       <div
         className="absolute inset-[14.9%_26.68%_84.92%_71.46%] poster-nivel-ciclo"
         data-node-id="288:163"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
       </div>
       <div
         className="pointer-events-none absolute h-[82.15px] left-[calc(40%+158px)] top-[calc(17%+26.96px)] w-[68.66px] poster-nivel-ciclo-texto"
         data-node-id="288:166"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
       </div>
       <div
         className="absolute h-[55.61px] left-[calc(80%+41px)] top-[calc(18%+47.84px)] w-[45.22px] poster-nivel-ciclo-texto"
         data-node-id="288:169"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
       </div>
       <PostalPendurado
         id="recife-frio"
@@ -2041,6 +2087,8 @@ export function DesignPoster({
         data-name="ChatGPT Image 25 de set. de 2026, 14_58_30 1"
       >
         <img
+          loading="lazy"
+          decoding="async"
           alt=""
           className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
           src={imgChatGptImage25DeSetDe20261458301}
@@ -2051,7 +2099,7 @@ export function DesignPoster({
         data-node-id="294:204"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada16} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada16} />
       </div>
       <div
         className="absolute flex inset-[46.37%_70.88%_53.11%_25.63%] items-center justify-center poster-nivel-consolidacao"
@@ -2060,7 +2108,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-53.6546cqw,93.3857cqh)] rotate-[15.98deg] w-[hypot(46.3454cqw,6.61433cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup44} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup44} />
           </div>
         </div>
       </div>
@@ -2071,7 +2119,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-53.6546cqw,93.3857cqh)] rotate-[15.98deg] w-[hypot(46.3454cqw,6.61433cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup44} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup44} />
           </div>
         </div>
       </div>
@@ -2082,7 +2130,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(35.9309cqw,96.683cqh)] rotate-[-7.9deg] w-[hypot(64.0691cqw,-3.31705cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup40} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup40} />
           </div>
         </div>
       </div>
@@ -2091,11 +2139,11 @@ export function DesignPoster({
         data-node-id="292:181"
       >
         <div className="absolute inset-[-2.94%_0_-3.3%_-0.23%]">
-          <img alt="" className="block max-w-none size-full" src={imgVector64} />
+          <img loading="lazy" decoding="async" alt="" className="block max-w-none size-full" src={imgVector64} />
         </div>
       </div>
       <div className="absolute inset-[9.14%_48.44%_90.21%_47.6%] poster-nivel-contexto" data-node-id="292:177">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup37} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup37} />
       </div>
       <div
         className="pointer-events-none absolute flex inset-[42.87%_64.11%_55.74%_14.48%] items-center justify-center poster-nivel-consolidacao"
@@ -2104,7 +2152,7 @@ export function DesignPoster({
       >
         <div className="flex-none h-[hypot(-18.0637cqw,72.8895cqh)] rotate-[15.98deg] w-[hypot(81.9363cqw,27.1105cqh)]">
           <div className="relative size-full">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup41} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup41} />
           </div>
         </div>
       </div>
@@ -2113,25 +2161,25 @@ export function DesignPoster({
         data-node-id="299:509"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada17} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada17} />
       </div>
       <div
-        className="absolute flex h-[226.369px] items-center justify-center left-[calc(60%+276.26px)] top-[calc(28%+142.29px)] w-[241.157px] poster-nivel-super8"
+        className="caranguejo [--atraso-caranguejo:-1.2s] absolute flex h-[226.369px] items-center justify-center left-[calc(60%+276.26px)] top-[calc(28%+142.29px)] w-[241.157px] poster-nivel-super8"
         data-node-id="301:515"
       >
         <div className="flex-none rotate-[-18.36deg]">
           <div className="h-[173.261px] relative w-[196.585px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada18} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada18} />
           </div>
         </div>
       </div>
       <div
-        className="absolute flex h-[356.346px] items-center justify-center left-[227px] top-[calc(28%+102.64px)] w-[366.636px] poster-nivel-super8"
+        className="caranguejo absolute flex h-[356.346px] items-center justify-center left-[227px] top-[calc(28%+102.64px)] w-[366.636px] poster-nivel-super8"
         data-node-id="301:541"
       >
         <div className="flex-none rotate-[32.28deg]">
           <div className="h-[245.516px] relative w-[278.566px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada19} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada19} />
           </div>
         </div>
       </div>
@@ -2140,138 +2188,138 @@ export function DesignPoster({
         data-node-id="200:44"
         data-name="Group"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup11} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup11} />
       </div>
       <div
-        className="absolute flex h-[226.369px] items-center justify-center left-[calc(20%+84px)] top-[calc(31%+68.28px)] w-[241.157px] poster-nivel-super8"
+        className="caranguejo [--atraso-caranguejo:-0.6s] absolute flex h-[226.369px] items-center justify-center left-[calc(20%+84px)] top-[calc(31%+68.28px)] w-[241.157px] poster-nivel-super8"
         data-node-id="301:554"
       >
         <div className="flex-none rotate-[-18.36deg]">
           <div className="h-[173.261px] relative w-[196.585px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada18} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada18} />
           </div>
         </div>
       </div>
       <div
-        className="absolute flex h-[118.963px] items-center justify-center left-[calc(60%+225.07px)] top-[calc(31%+159.25px)] w-[134.875px] poster-nivel-super8"
+        className="caranguejo [--atraso-caranguejo:-1.8s] absolute flex h-[118.963px] items-center justify-center left-[calc(60%+225.07px)] top-[calc(31%+159.25px)] w-[134.875px] poster-nivel-super8"
         data-node-id="301:567"
       >
         <div className="flex-none rotate-[0.17deg]">
           <div className="h-[118.561px] relative w-[134.521px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada20} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada20} />
           </div>
         </div>
       </div>
       <div
-        className="absolute flex h-[167.534px] items-center justify-center left-[162px] top-[calc(50%+75px)] w-[229.888px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0s] absolute flex h-[167.534px] items-center justify-center left-[162px] top-[calc(50%+75px)] w-[229.888px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:580"
       >
         <div className="flex-none rotate-[-12.02deg]">
           <div className="h-[127px] relative w-[208px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada21} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada21} />
           </div>
         </div>
       </div>
       <div
-        className="absolute h-[178px] left-[calc(80%+44px)] top-[calc(50%+51px)] w-[176px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.48s] absolute h-[178px] left-[calc(80%+44px)] top-[calc(50%+51px)] w-[176px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:607"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada22} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada22} />
       </div>
       <div
-        className="absolute h-[151px] left-[calc(60%+195px)] top-[calc(49%+185.12px)] w-[167px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.36s] absolute h-[151px] left-[calc(60%+195px)] top-[calc(49%+185.12px)] w-[167px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:629"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada23} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada23} />
       </div>
       <div
-        className="absolute h-[144px] left-[calc(20%-3px)] top-[calc(49%+161.12px)] w-[175px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.12s] absolute h-[144px] left-[calc(20%-3px)] top-[calc(49%+161.12px)] w-[175px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:642"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada24} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada24} />
       </div>
       <div
-        className="absolute flex h-[251.104px] items-center justify-center left-[calc(40%+12.5px)] top-[calc(49%+143.07px)] w-[358.998px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
+        className="moeda-queda [--atraso-moeda:0.24s] absolute flex h-[251.104px] items-center justify-center left-[calc(40%+12.5px)] top-[calc(49%+143.07px)] w-[358.998px] poster-nivel-consolidacao max-md:[--extra:var(--fin-desloc-1)]"
         data-node-id="301:656"
       >
         <div className="flex-none rotate-[8.74deg]">
           <div className="h-[203px] relative w-[332px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada25} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada25} />
           </div>
         </div>
       </div>
       <div
-        className="absolute inset-[40.42%_14.91%_59.4%_83.23%] poster-nivel-anos2000"
+        className="estrela-brilho [--atraso-estrela:0s] absolute inset-[40.42%_14.91%_59.4%_83.23%] poster-nivel-anos2000"
         data-node-id="304:668"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
       </div>
       <div
-        className="absolute h-[82.15px] left-[222px] top-[calc(41%+172.08px)] w-[68.66px] poster-nivel-anos2000"
+        className="estrela-brilho [--atraso-estrela:-0.8s] absolute h-[82.15px] left-[222px] top-[calc(41%+172.08px)] w-[68.66px] poster-nivel-anos2000"
         data-node-id="304:670"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
       </div>
       <div
-        className="pointer-events-none absolute h-[55.61px] left-[calc(80%+98px)] top-[calc(43%+218.84px)] w-[45.22px] poster-nivel-consolidacao"
+        className="estrela-brilho estrela-brilho--ferrugem [--atraso-estrela:-1.5s] pointer-events-none absolute h-[55.61px] left-[calc(80%+98px)] top-[calc(43%+218.84px)] w-[45.22px] poster-nivel-consolidacao"
         data-node-id="304:672"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
       </div>
       <div
         className="absolute inset-[61.1%_14.86%_38.72%_83.28%] poster-nivel-financiamento"
         data-node-id="304:675"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
       </div>
       <div
         className="absolute h-[82.15px] left-[calc(40%+214px)] top-[calc(60%+112.8px)] w-[68.66px] poster-nivel-financiamento"
         data-node-id="304:677"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
       </div>
       <div
         className="absolute h-[55.61px] left-[calc(20%-7px)] top-[calc(61%+178.68px)] w-[45.22px] poster-nivel-financiamento"
         data-node-id="304:679"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
       </div>
       <div
         className="absolute inset-[66.37%_62.56%_33.45%_35.57%] poster-nivel-reconhecimento xl:top-[17050.94px] xl:left-[766.06px] xl:right-auto xl:bottom-auto xl:w-[25.13px] xl:h-[32.4px]"
         data-node-id="304:682"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada13} />
       </div>
       <div
         className="absolute h-[82.15px] left-[calc(20%+223px)] top-[calc(69%+185.72px)] w-[68.66px] poster-nivel-reconhecimento [--extra:var(--podio-fileira-desloc)] xl:[--extra:calc(var(--podio-fileira-desloc)+28px*var(--inv,1))] xl:left-[712.9px] xl:w-[48.06px] xl:h-[57.51px]"
         data-node-id="304:684"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada14} />
       </div>
       <div
         className="absolute h-[136px] left-[calc(40%+339px)] top-[calc(69%+226.72px)] w-[114px] poster-nivel-reconhecimento [--extra:var(--podio-fileira-desloc)] xl:[--extra:calc(var(--podio-fileira-desloc)+28px*var(--inv,1))] xl:left-[1062.9px] xl:w-[79.8px] xl:h-[95.2px]"
         data-node-id="304:689"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada26} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada26} />
       </div>
       <div
         className="absolute h-[55.61px] left-[calc(60%+226px)] top-[calc(70%+49.6px)] w-[45.22px] poster-nivel-reconhecimento [--extra:var(--podio-fileira-desloc)] xl:[--extra:calc(var(--podio-fileira-desloc)+28px*var(--inv,1))] xl:left-[1252.6px] xl:w-[31.65px] xl:h-[38.93px]"
         data-node-id="304:686"
         data-name="Camada_1"
       >
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
+        <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada15} />
       </div>
       <div
         className="absolute flex h-[507.901px] items-center justify-center left-[calc(60%+45.7px)] top-[calc(32%+104.22px)] w-[433.575px] poster-nivel-super8 max-md:[--extra:calc(40px*var(--inv,1))]"
@@ -2279,7 +2327,7 @@ export function DesignPoster({
       >
         <div className="flex-none rotate-[-19.27deg]">
           <div className="h-[430.03px] relative w-[308.98px]" data-name="Camada_1">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada27} />
+            <img loading="lazy" decoding="async" alt="" className="absolute block inset-0 max-w-none size-full" src={imgCamada27} />
           </div>
         </div>
       </div>
