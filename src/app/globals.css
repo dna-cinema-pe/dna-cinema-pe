@@ -214,6 +214,155 @@ body {
   }
 }
 
+/* Caranguejos da Retomada: balançam apoiados nas patas (o hover acelera; ver .caranguejo). */
+@keyframes caranguejo-balanco {
+  0%,
+  100% {
+    transform: translate3d(-6px, 0, 0) rotate(-5deg);
+  }
+
+  50% {
+    transform: translate3d(6px, 0, 0) rotate(5deg);
+  }
+}
+
+/*
+ * Fogos do Anos 2000, como os de verdade: sobem como um ponto (até 24%), estouram (34%), se
+ * espalham e se apagam caindo um pouco. Cada fogo começa num ponto diferente do ciclo.
+ */
+@keyframes fogo-estouro {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 180px, 0) scale(0.04);
+  }
+
+  4% {
+    opacity: 1;
+  }
+
+  24% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.06);
+  }
+
+  34% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  58% {
+    opacity: 0.9;
+    transform: translate3d(0, 6px, 0) scale(1.1);
+  }
+
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(1.18);
+  }
+}
+
+/*
+ * Âncora da Consolidação: afunda de cima, bate no fundo do mar (52%) e quica duas vezes, cada vez
+ * mais baixo, balançando a partir da argola.
+ */
+@keyframes ancora-queda {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -560px, 0) rotate(-10deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.5);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  52% {
+    transform: translate3d(0, 0, 0) rotate(6deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+
+  66% {
+    transform: translate3d(0, -70px, 0) rotate(-4deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+
+  78% {
+    transform: translate3d(0, 0, 0) rotate(3deg);
+    animation-timing-function: ease-out;
+  }
+
+  87% {
+    transform: translate3d(0, -22px, 0) rotate(-1.5deg);
+    animation-timing-function: ease-in;
+  }
+
+  94% {
+    transform: translate3d(0, 0, 0) rotate(0.5deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Estrelas da Consolidação: cintilam, crescendo e girando um pouco no pico do brilho. */
+@keyframes estrela-brilho {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.85) rotate(0deg);
+  }
+
+  45% {
+    opacity: 1;
+    transform: scale(1.2) rotate(18deg);
+  }
+
+  55% {
+    opacity: 0.95;
+    transform: scale(1.1) rotate(14deg);
+  }
+}
+
+/* Moedas do Financiamento: caem de cima girando e quicam ao pousar no lugar do Figma. */
+@keyframes moeda-queda {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -640px, 0) rotate(-260deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  62% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+
+  76% {
+    transform: translate3d(0, -46px, 0) rotate(8deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+
+  88% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+    animation-timing-function: ease-out;
+  }
+
+  94% {
+    transform: translate3d(0, -10px, 0) rotate(1deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /*
  * O avião voa até o pino do Oscar e some ao pousar ali. O trajeto começa com o centro do avião em
  * x = 1320 no frame (o navegador ancora o início do offset-path na borda esquerda dele), então o
@@ -443,6 +592,87 @@ body {
   opacity: 0;
 }
 
+/*
+ * As animações abaixo ficam no contêiner de fora de cada desenho, que não tem transform próprio
+ * (o deslocamento responsivo é por margin): assim caem e balançam na vertical da tela, e não na
+ * direção do rotate do Figma, que fica num elemento de dentro.
+ */
+.caranguejo {
+  animation: caranguejo-balanco 2.4s ease-in-out var(--atraso-caranguejo, 0s) infinite;
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+
+.caranguejo:hover {
+  animation-duration: 0.6s;
+}
+
+/*
+ * O halo é um drop-shadow fixo, na cor da estrela: pulsa junto com a opacidade, sem animar o
+ * filter (só transform e opacity, como as outras animações do pôster).
+ */
+.estrela-brilho {
+  --cor-brilho: 227 165 79;
+  animation: estrela-brilho 2.2s ease-in-out var(--atraso-estrela, 0s) infinite;
+  filter: drop-shadow(0 0 10px rgb(var(--cor-brilho) / 0.85))
+    drop-shadow(0 0 24px rgb(var(--cor-brilho) / 0.45));
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.estrela-brilho--ferrugem {
+  --cor-brilho: 172 50 21;
+}
+
+.fogo-artificio {
+  animation: fogo-estouro 3.4s cubic-bezier(0.3, 0.6, 0.4, 1) var(--atraso-fogo, 0s) infinite;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+/* Âncora e moedas ficam escondidas até AnimacoesDoPoster disparar a queda, quando chegam na tela. */
+.ancora-queda {
+  opacity: 0;
+  transform-origin: 50% 0%;
+}
+
+.ancora-queda--caiu {
+  animation: ancora-queda 2.6s both;
+  opacity: 1;
+}
+
+/* "↺ Soltar de novo" só aparece depois que a âncora assenta no fundo (classe `--pousou`). */
+.ancora-queda__repetir {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ancora-queda--pousou + .ancora-queda__repetir {
+  opacity: 1;
+  visibility: visible;
+}
+
+.moeda-queda {
+  opacity: 0;
+  transform-origin: 50% 50%;
+}
+
+.moeda-queda--caiu {
+  animation: moeda-queda 1.5s var(--atraso-moeda, 0s) both;
+  opacity: 1;
+}
+
+/* "↺ Derrubar de novo" só aparece depois que as cinco moedas pousam (classe `--visivel`). */
+.moedas-repetir {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.moedas-repetir--visivel {
+  opacity: 1;
+  visibility: visible;
+}
+
 .plane-flight {
   offset-path: path("M 0 0 C -360 -20 -850 55 -1200 170");
   offset-distance: 0%;
@@ -549,6 +779,17 @@ html[data-animacoes="desligadas"] .super8-cortina {
 html[data-animacoes="desligadas"] .super8-titulo,
 html[data-animacoes="desligadas"] .super8-holofote {
   opacity: 0;
+}
+
+/* Sem animações a âncora e as moedas já estão no lugar; caranguejos e fogos ficam parados. */
+html[data-animacoes="desligadas"] .ancora-queda,
+html[data-animacoes="desligadas"] .moeda-queda {
+  opacity: 1;
+}
+
+html[data-animacoes="desligadas"] .ancora-queda__repetir,
+html[data-animacoes="desligadas"] .moedas-repetir {
+  display: none;
 }
 
 /* Sem animações o voo já terminou: o avião pousou no Oscar e sumiu. */

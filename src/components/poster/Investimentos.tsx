@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { InvestimentoPorAno, Investimentos as DadosInvestimentos } from "@/server/investimentos.ts";
 
 /** Orientação pedida na US-2.6; também é o `aria-describedby` de cada ano. */
@@ -27,16 +27,44 @@ function contarProjetos(total: number): string {
 
 const CELULA = "border-b border-white/15 py-1.5 pr-2 align-top text-left";
 
+/** Até esta largura (em % da maior), o balão do celular cabe à direita do fim da barra. */
+const BALAO_A_DIREITA_ATE = 50;
+
+/** Valor, projetos e fonte de um ano: o mesmo conteúdo no painel (desktop) e no balão (celular). */
+function DetalhesDoAno({ item }: { item: InvestimentoPorAno }) {
+  return (
+    <>
+      <p className="text-[18px] font-semibold leading-snug">
+        {item.ano} — {formatarReais(item.valorRegistradoBrl)}
+      </p>
+      <p className="mt-1 text-[16px] leading-snug text-papel">
+        {contarProjetos(item.projetos)} com aporte registrado
+      </p>
+      <p className="mt-1 text-[15px] leading-snug text-papel">
+        <span className="font-semibold text-white">Fonte:</span> {item.fontes.join("; ")}
+      </p>
+    </>
+  );
+}
+
 /**
  * Financiamento no audiovisual pernambucano (US-2.6), no lugar dos placeholders "GRAFICOS".
  *
  * Só existe série de valores registrados por filme no edital: a base não tem valor pago, então
  * "Pago" declara a lacuna em vez de repetir (ou inventar) números. O tooltip e a tabela trazem o
  * valor em reais, o número de projetos e a fonte de cada ano.
+ *
+ * Do tablet para cima, os detalhes do ano escolhido ficam num painel abaixo da lista. No celular
+ * (abaixo de 768 px), onde a lista é longa e o painel ficaria longe, eles aparecem num balão ao
+ * lado do fim da barra tocada; tocar de novo no ano, tocar fora ou Esc fecham. O painel continua
+ * no DOM (só visualmente oculto no celular) para os leitores de tela.
  */
 export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) {
   const [tipo, setTipo] = useState<Tipo>("anunciado");
   const [ativo, setAtivo] = useState<number | null>(null);
+  const raiz = useRef<HTMLElement>(null);
+  /** O último ponteiro que apertou um ano foi toque/caneta (não mouse). */
+  const porToque = useRef(false);
   const id = useId();
   const idDica = `${id}-dica`;
   const idGrafico = `${id}-grafico`;
@@ -46,6 +74,17 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
   const selecionado: InvestimentoPorAno | null = anos.find((item) => item.ano === ativo) ?? null;
   const maior = Math.max(...anos.map((item) => item.valorRegistradoBrl), 1);
   const rotuloTipo = anunciado ? "anunciado" : "pago";
+
+  // No toque, tocar fora do gráfico fecha o balão (o iOS nem sempre tira o foco ao tocar fora).
+  useEffect(() => {
+    if (ativo === null) return;
+    const aoTocarFora = (evento: PointerEvent) => {
+      if (evento.pointerType === "mouse") return;
+      if (raiz.current && !raiz.current.contains(evento.target as Node)) setAtivo(null);
+    };
+    document.addEventListener("pointerdown", aoTocarFora);
+    return () => document.removeEventListener("pointerdown", aoTocarFora);
+  }, [ativo]);
 
   if (!dados || anos.length === 0) {
     return (
@@ -63,6 +102,7 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
 
   return (
     <figure
+      ref={raiz}
       className="font-corpo text-white"
       onKeyDown={(evento) => {
         if (evento.key === "Escape") setAtivo(null);
@@ -110,38 +150,69 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
       >
         {anunciado ? (
           <ul className="flex flex-col gap-[22px]">
-            {anos.map((item) => (
-              <li key={item.ano}>
-                <button
-                  type="button"
-                  aria-pressed={ativo === item.ano}
-                  aria-describedby={idDica}
-                  onPointerEnter={(evento) => {
-                    if (evento.pointerType === "mouse") setAtivo(item.ano);
-                  }}
-                  onFocus={() => setAtivo(item.ano)}
-                  onClick={() => setAtivo(item.ano)}
-                  className="hotspot block w-full text-left"
-                >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="font-titulo text-[26px] leading-none tabular-nums">
-                      {item.ano}
+            {anos.map((item) => {
+              const largura = Math.max(Math.round((item.valorRegistradoBrl / maior) * 100), 2);
+              const aDireita = largura <= BALAO_A_DIREITA_ATE;
+              return (
+                <li key={item.ano} className="relative">
+                  <button
+                    type="button"
+                    aria-pressed={ativo === item.ano}
+                    aria-describedby={idDica}
+                    onPointerDown={(evento) => {
+                      porToque.current = evento.pointerType !== "mouse";
+                    }}
+                    onPointerEnter={(evento) => {
+                      if (evento.pointerType === "mouse") setAtivo(item.ano);
+                    }}
+                    onFocus={() => {
+                      // Foco vindo de toque é tratado no clique (abre/fecha); aqui só o do teclado.
+                      if (!porToque.current) setAtivo(item.ano);
+                    }}
+                    onClick={() => {
+                      if (!porToque.current) {
+                        setAtivo(item.ano);
+                        return;
+                      }
+                      setAtivo((atual) => (atual === item.ano ? null : item.ano));
+                    }}
+                    className="hotspot block w-full text-left"
+                  >
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-titulo text-[26px] leading-none tabular-nums">
+                        {item.ano}
+                      </span>
+                      <span className="text-[19px] font-semibold tabular-nums text-ouro">
+                        {formatarReais(item.valorRegistradoBrl)}
+                      </span>
                     </span>
-                    <span className="text-[19px] font-semibold tabular-nums text-ouro">
-                      {formatarReais(item.valorRegistradoBrl)}
+                    <span aria-hidden="true" className="mt-1.5 flex h-[14px] w-full">
+                      <span className="block h-full bg-ouro" style={{ width: `${largura}%` }} />
                     </span>
-                  </span>
-                  <span aria-hidden="true" className="mt-1.5 flex h-[14px] w-full">
-                    <span
-                      className="block h-full bg-ouro"
-                      style={{
-                        width: `${Math.max(Math.round((item.valorRegistradoBrl / maior) * 100), 2)}%`,
-                      }}
-                    />
-                  </span>
-                </button>
-              </li>
-            ))}
+                  </button>
+                  {/* Balão do celular, centrado na altura da barra e ao lado do fim dela. */}
+                  {selecionado?.ano === item.ano && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-[7px] z-30 hidden w-max translate-y-1/2 rounded-xl border border-ouro/60 bg-fundo px-4 py-3 text-left shadow-[0_8px_24px_rgba(0,0,0,0.6)] max-md:block"
+                      style={
+                        // Largura máxima: o espaço do lado em que abre, para não passar da borda.
+                        aDireita
+                          ? { left: `calc(${largura}% + 14px)`, maxWidth: `calc(${100 - largura}% - 14px)` }
+                          : { right: `calc(${100 - largura}% + 14px)`, maxWidth: `calc(${largura}% - 14px)` }
+                      }
+                    >
+                      <span
+                        className={`absolute top-1/2 size-3 -translate-y-1/2 rotate-45 border-ouro/60 bg-fundo ${
+                          aDireita ? "-left-1.5 border-b border-l" : "-right-1.5 border-r border-t"
+                        }`}
+                      />
+                      <DetalhesDoAno item={selecionado} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           // Sem campo de valor pago na base: em vez de uma lista de "sem registro", a lacuna
@@ -171,21 +242,10 @@ export function Investimentos({ dados }: { dados?: DadosInvestimentos | null }) 
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="mt-6 min-h-[150px] border-t-2 border-ouro/70 pt-3"
+          className="mt-6 min-h-[150px] border-t-2 border-ouro/70 pt-3 max-md:sr-only"
         >
           {selecionado ? (
-            <>
-              <p className="text-[18px] font-semibold leading-snug">
-                {selecionado.ano} — {formatarReais(selecionado.valorRegistradoBrl)}
-              </p>
-              <p className="mt-1 text-[16px] leading-snug text-papel">
-                {contarProjetos(selecionado.projetos)} com aporte registrado
-              </p>
-              <p className="mt-1 text-[15px] leading-snug text-papel">
-                <span className="font-semibold text-white">Fonte:</span>{" "}
-                {selecionado.fontes.join("; ")}
-              </p>
-            </>
+            <DetalhesDoAno item={selecionado} />
           ) : (
             <p className="text-[16px] leading-snug text-papel">
               Passe o mouse, toque ou navegue pelo teclado para escolher um ano e ver o valor, os
