@@ -18,7 +18,7 @@ interface Props {
   cor: CorBarra;
 }
 
-/** Barra horizontal de proporção, alinhada à direita como no Figma. */
+/** Barra horizontal proporcional com percentual à esquerda. */
 export function Barra({ rotulo, percentual, valorTexto, cor }: Props) {
   if (percentual === null) {
     return (
@@ -31,8 +31,8 @@ export function Barra({ rotulo, percentual, valorTexto, cor }: Props) {
   const largura = Math.min(100, Math.max(0, percentual));
 
   return (
-    <div className="flex items-center gap-3">
-      <span className="font-corpo text-lg font-semibold tabular-nums text-white sm:text-2xl">
+    <div className="flex items-center justify-end gap-4">
+      <span className="w-14 shrink-0 text-right font-corpo text-lg font-semibold tabular-nums text-white sm:text-2xl">
         {valorTexto ?? `${Math.round(largura)}%`}
       </span>
       <div
@@ -41,9 +41,10 @@ export function Barra({ rotulo, percentual, valorTexto, cor }: Props) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={largura}
-        className="flex h-7 flex-1 justify-end"
+        className="flex h-7 shrink-0 justify-end"
+        style={{ width: `${largura}%` }}
       >
-        <div className={`h-full ${COR_BARRA[cor]}`} style={{ width: `${largura}%` }} />
+        <div className={`h-full w-full rounded ${COR_BARRA[cor]}`} />
       </div>
     </div>
   );

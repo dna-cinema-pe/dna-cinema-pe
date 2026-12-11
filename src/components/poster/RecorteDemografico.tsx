@@ -9,10 +9,12 @@ import type { RecorteGenero, RecorteOrigem, RecorteRaca } from "@/server/panoram
 const DURACAO_ANIMACAO = 600;
 const FONTE_PESSOAS = "Acervo do projeto (data/pessoas.json)";
 const ANO_REFERENCIA = "não informado na base";
+const CORES_RACA: readonly CorBarra[] = ["vermelho", "ouro", "branco", "ferrugem"];
 
 interface ItemGrafico {
   rotulo: string;
   valor: number | null;
+  percentual?: number;
   cor: CorBarra;
 }
 
@@ -20,7 +22,6 @@ interface GraficoProps {
   titulo: string;
   itens: readonly ItemGrafico[];
   denominador: number;
-  nota: string;
   fonte: string;
   /** Abrir a dica de uma barra registra `grafico-consultado` (US-4.4), como o Hotspot. */
   metrica?: Eventos["grafico-consultado"]["grafico"];
@@ -30,7 +31,14 @@ function formatarPercentual(valor: number) {
   return `${(Math.round(valor * 10) / 10).toFixed(1).replace(".", ",")}%`;
 }
 
-function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoProps) {
+function calcularPercentual(item: ItemGrafico, denominador: number) {
+  return (
+    item.percentual ??
+    (item.valor !== null && denominador > 0 ? (item.valor / denominador) * 100 : null)
+  );
+}
+
+function Grafico({ titulo, itens, denominador, fonte, metrica }: GraficoProps) {
   const id = useId();
   const alvoRef = useRef<HTMLDivElement>(null);
   const ultimoPonteiroRef = useRef("mouse");
@@ -39,7 +47,6 @@ function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoPr
   const [tooltipAberto, setTooltipAberto] = useState<string | null>(null);
   const animacoesDesligadas = useAnimacoesDesligadas();
   const progressoVisivel = animacoesDesligadas ? 1 : progresso;
-
   useEffect(() => {
     if (tooltipAberto && metrica) registrarUmaVez("grafico-consultado", { grafico: metrica });
   }, [tooltipAberto, metrica]);
@@ -78,19 +85,18 @@ function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoPr
     <div ref={alvoRef}>
       <figure
         aria-labelledby={`${id}-titulo`}
-        className="space-y-5 border-l-4 border-ouro/70 pl-6"
+        className="flex flex-col gap-8"
       >
-        <h3
+        <figcaption
           id={`${id}-titulo`}
-          className="font-corpo text-[38px] font-semibold leading-tight text-white"
+          className="sr-only"
         >
           {titulo}
-        </h3>
+        </figcaption>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {itens.map((item, indice) => {
-            const percentual =
-              item.valor !== null && denominador > 0 ? (item.valor / denominador) * 100 : null;
+            const percentual = calcularPercentual(item, denominador);
             const percentualExibido =
               percentual === null ? null : percentual * progressoVisivel;
             const tooltipId = `${id}-tooltip-${indice}`;
@@ -99,21 +105,21 @@ function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoPr
             return (
               <div key={item.rotulo} className="relative">
                 {percentual === null ? (
-                  <div className="grid grid-cols-[236px_minmax(0,1fr)_96px] items-center gap-4 text-[26px] text-papel">
-                    <span>{item.rotulo}</span>
-                    <span
-                      aria-hidden="true"
-                      className="h-8 rounded-sm border border-dashed border-white/40"
-                    />
-                    <span className="text-right text-[22px]">Sem dados</span>
+                  <div className="flex items-center justify-end gap-4 text-[22px] text-papel">
+                    <span className="text-right">Sem dados</span>
+                    <span aria-hidden="true" className="h-8" />
                   </div>
                 ) : (
                   <button
                     type="button"
-                    aria-label={`${item.rotulo}: ${item.valor} de ${denominador} pessoas (${formatarPercentual(percentual)}). Mostrar ano e fonte.`}
+                    aria-label={
+                      item.valor === null
+                        ? `${item.rotulo}: ${formatarPercentual(percentual)}.`
+                        : `${item.rotulo}: ${item.valor} de ${denominador} pessoas (${formatarPercentual(percentual)}). Mostrar ano e fonte.`
+                    }
                     aria-describedby={tooltipVisivel ? tooltipId : undefined}
                     aria-expanded={tooltipVisivel}
-                    className="grid w-full grid-cols-[236px_minmax(0,1fr)_96px] items-center gap-4 rounded-sm text-left text-[26px] text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ouro"
+                    className="flex w-full items-center justify-end gap-4 rounded-sm text-left text-[26px] text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ouro"
                     onMouseEnter={() => setTooltipAberto(item.rotulo)}
                     onMouseLeave={() => setTooltipAberto(null)}
                     onPointerDown={(evento) => {
@@ -131,15 +137,18 @@ function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoPr
                       if (evento.key === "Escape") setTooltipAberto(null);
                     }}
                   >
-                    <span>{item.rotulo}</span>
-                    <span aria-hidden="true" className="h-8 overflow-hidden rounded-sm bg-white/10">
-                      <span
-                        className={`block h-full ${COR_BARRA[item.cor]}`}
-                        style={{ width: `${percentualExibido}%` }}
-                      />
-                    </span>
                     <span aria-hidden="true" className="text-right text-[30px] tabular-nums">
                       {formatarPercentual(percentualExibido ?? 0)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="flex h-8 shrink-0 justify-end"
+                      style={{ width: `${percentualExibido}%` }}
+                    >
+                      <span
+                        className={`block h-full rounded ${COR_BARRA[item.cor]}`}
+                        style={{ width: "100%" }}
+                      />
                     </span>
                   </button>
                 )}
@@ -150,7 +159,9 @@ function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoPr
                     role="tooltip"
                     className="absolute right-0 top-full z-50 mt-3 w-[min(100%,480px)] rounded-md border border-ouro/60 bg-fundo p-4 text-[19px] font-normal leading-snug text-white shadow-xl"
                   >
-                    {item.valor} de {denominador} pessoas ({formatarPercentual(percentual)}).
+                    {item.valor === null
+                      ? formatarPercentual(percentual)
+                      : `${item.valor} de ${denominador} pessoas (${formatarPercentual(percentual)})`}
                     <br />
                     Ano de referência: {ANO_REFERENCIA}.
                     <br />
@@ -162,18 +173,21 @@ function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoPr
           })}
         </div>
 
-        <figcaption className="space-y-2 text-[19px] leading-relaxed text-papel">
-          <p className="break-words">{nota}</p>
-          <p className="break-words text-[17px] leading-relaxed text-papel/80">
-            Fonte: {fonte}. Ano de referência: {ANO_REFERENCIA}.
-          </p>
-        </figcaption>
+        <ul className="flex flex-col items-end gap-2">
+          {itens.map((item) => (
+            <li
+              key={item.rotulo}
+              className="flex items-center gap-2 text-[17px] font-semibold text-white"
+            >
+              {item.rotulo}
+              <span
+                aria-hidden="true"
+                className={`size-3 shrink-0 rounded-sm ${COR_BARRA[item.cor]}`}
+              />
+            </li>
+          ))}
+        </ul>
 
-        {/*
-          A tabela acessível vai dentro de um <div class="sr-only">: em `display: table` o
-          navegador ignora `width`, `height` e `overflow`, então a tabela (com `white-space:
-          nowrap`) ficava com ~1800 px de largura e o texto da nota vazava para fora do gráfico.
-        */}
         <div className="sr-only">
           <table>
             <caption>
@@ -190,8 +204,7 @@ function Grafico({ titulo, itens, denominador, nota, fonte, metrica }: GraficoPr
             </thead>
             <tbody>
               {itens.map((item) => {
-                const percentual =
-                  item.valor !== null && denominador > 0 ? (item.valor / denominador) * 100 : null;
+                const percentual = calcularPercentual(item, denominador);
                 return (
                   <tr key={item.rotulo}>
                     <th scope="row">{item.rotulo}</th>
@@ -214,30 +227,45 @@ interface Props {
   raca: RecorteRaca | null;
 }
 
-/** Três recortes do acervo. Valores ausentes permanecem sem estimativa. */
+/** Recortes do acervo. Valores ausentes permanecem sem estimativa. */
 export function RecorteDemografico({ genero, origem, raca }: Props) {
   const generoItens: ItemGrafico[] = [
-    { rotulo: "Mulheres", valor: genero?.mulheres ?? null, cor: "vermelho" },
-    { rotulo: "Homens", valor: genero?.homens ?? null, cor: "ouro" },
+    {
+      rotulo: "Mulheres no cinema pernambucano",
+      valor: genero?.mulheres ?? null,
+      cor: "vermelho",
+    },
+    {
+      rotulo: "Homens no cinema pernambucano",
+      valor: genero?.homens ?? null,
+      cor: "ouro",
+    },
   ];
   const origemItens: ItemGrafico[] = [
-    { rotulo: "Pernambucanos", valor: origem?.pernambucanos ?? null, cor: "ouro" },
+    {
+      rotulo: "Pernambucanos no cinema nacional",
+      valor: origem?.pernambucanos ?? null,
+      cor: "ouro",
+    },
     { rotulo: "Outros", valor: origem?.outros ?? null, cor: "branco" },
   ];
-  const classeItens: ItemGrafico[] = [
-    { rotulo: "Baixa", valor: null, cor: "vermelho" },
-    { rotulo: "Média", valor: null, cor: "ouro" },
-    { rotulo: "Alta", valor: null, cor: "branco" },
-  ];
-  const totalPessoas =
-    genero?.totalPessoas ??
-    origem?.totalPessoas ??
-    (raca ? raca.totalInformado + raca.totalSemInformacao : 0);
+  const racaItens: ItemGrafico[] =
+    raca?.itens.map((item, indice) => ({
+      rotulo:
+        item.categoria === "Negra"
+          ? "Pessoas negras no cinema pernambucano"
+          : item.categoria === "Branca"
+            ? "Pessoas brancas no cinema pernambucano"
+            : item.categoria,
+      valor: null,
+      percentual: item.percentual,
+      cor: CORES_RACA[indice % CORES_RACA.length],
+    })) ?? [{ rotulo: "Cor/raça sem dados", valor: null, cor: "vermelho" }];
 
   return (
     <section
       aria-labelledby="titulo-recorte-demografico"
-      className="absolute left-[calc(60%-55px)] top-[calc(73%+150px)] z-20 w-[700px] poster-recorte-1 max-md:hidden space-y-10 rounded-xl border border-white/20 bg-[#0b0909] p-8 font-corpo shadow-[0_12px_40px_rgba(0,0,0,0.65)]"
+      className="absolute left-[calc(60%-55px)] top-[calc(73%+150px)] z-20 flex h-[calc(5%+160px)] w-175 flex-col justify-between bg-transparent pl-16 font-corpo poster-recorte-1 max-md:hidden"
     >
       <Grafico
         titulo="Gênero"
@@ -245,35 +273,20 @@ export function RecorteDemografico({ genero, origem, raca }: Props) {
         itens={generoItens}
         denominador={genero?.totalInformado ?? 0}
         fonte={FONTE_PESSOAS}
-        nota={
-          genero
-            ? `O percentual considera apenas FEMININO e MASCULINO; ${genero.totalForaDoRecorte} de ${genero.totalPessoas} cadastros sem dado ou fora dessas categorias ficam fora do denominador. Este acervo não é um censo do setor.`
-            : "Dados de gênero indisponíveis para consulta; nenhum percentual foi estimado."
-        }
       />
       <Grafico
         titulo="Origem"
         itens={origemItens}
         denominador={origem?.totalInformado ?? 0}
         fonte={FONTE_PESSOAS}
-        nota={
-          origem
-            ? `Naturalidade conhecida: ${origem.totalInformado} de ${origem.totalPessoas} cadastros; ${origem.totalSemNaturalidade} sem naturalidade ficam fora do denominador. “Outros” reúne naturalidades conhecidas fora de PE.`
-            : "Dados de naturalidade indisponíveis para consulta; nenhum percentual foi estimado."
-        }
       />
       <Grafico
-        titulo="Classe social"
-        itens={classeItens}
-        denominador={0}
-        fonte="schema.prisma e data/pessoas.json (variável não coletada)"
-        nota="O acervo não registra classe social; não há contagens ou percentuais disponíveis para baixa, média ou alta."
+        titulo="Raça e cor"
+        metrica="raca"
+        itens={racaItens}
+        denominador={raca?.totalInformado ?? 0}
+        fonte={FONTE_PESSOAS}
       />
-      <p className="break-words border-t border-white/20 pt-6 text-[19px] leading-relaxed text-papel">
-        {raca
-          ? `Limite de raça/cor: apenas ${raca.totalInformado} autodeclarações entre ${totalPessoas} cadastros; a cobertura é insuficiente para apresentar uma distribuição.`
-          : "Limite de raça/cor: não há dados consultáveis suficientes para apresentar uma distribuição."}
-      </p>
     </section>
   );
 }
